@@ -4,7 +4,7 @@ import { Icon } from '../icons';
 import { go } from '../router';
 import { BackLink, Header, ItemTile, Segmented, Sheet, StrengthBar, Toggle } from '../ui';
 import type { CustomField, Item, ItemType } from '../types';
-import { TYPE_LABEL, uid } from '../utils';
+import { newFolder, TYPE_LABEL, uid } from '../utils';
 import { isValidTotp } from '../totp';
 import { hostOf } from '../importer';
 import { generate } from '../generator';
@@ -13,7 +13,7 @@ import { toast } from '../toast';
 
 const TYPES: ItemType[] = ['login', 'card', 'note', 'wifi', 'identity'];
 
-export function EditItem({ id, presetType, back }: { id: string | null; presetType: ItemType | null; back?: string | null }) {
+export function EditItem({ id, presetType, presetFolder, back }: { id: string | null; presetType: ItemType | null; presetFolder?: string | null; back?: string | null }) {
   const { data, update } = useStore();
   const existing = id ? data.items.find((i) => i.id === id) : undefined;
   const [it, setIt] = useState<Item>(
@@ -23,6 +23,7 @@ export function EditItem({ id, presetType, back }: { id: string | null; presetTy
         type: presetType ?? 'login',
         title: '',
         urls: [''],
+        folderId: presetFolder && data.folders.some((f) => f.id === presetFolder) ? presetFolder : undefined,
         createdAt: Date.now(),
         updatedAt: Date.now(),
       },
@@ -31,8 +32,9 @@ export function EditItem({ id, presetType, back }: { id: string | null; presetTy
   const [gen, setGen] = useState(false);
   const [error, setError] = useState('');
   const set = (patch: Partial<Item>) => setIt((x) => ({ ...x, ...patch }));
-  const folders = useMemo(() => [...new Set([...data.folders, ...data.items.map((i) => i.folder).filter(Boolean)])] as string[], [data]);
-  const backTo = back || (existing ? `item?id=${existing.id}` : 'vault');
+  const folders = useMemo(() => data.folders.filter((f) => !f.archived || f.id === it.folderId), [data.folders, it.folderId]);
+  const [newName, setNewName] = useState<string | null>(null);
+  const backTo = back || (existing ? `item?id=${existing.id}` : presetFolder ? `vault?f=folder:${presetFolder}` : 'vault');
 
   const save = () => {
     setError('');
@@ -48,16 +50,25 @@ export function EditItem({ id, presetType, back }: { id: string | null; presetTy
       title,
       urls: urls.length ? urls : undefined,
       fields: it.fields?.filter((f) => f.label || f.value),
-      folder: it.folder?.trim() || undefined,
+      folder: undefined,
       totp: it.totp?.trim() || undefined,
       updatedAt: now,
       history,
       passwordChangedAt: pwChanged || !existing ? now : it.passwordChangedAt,
     };
+    let created = null as ReturnType<typeof newFolder> | null;
+    if (newName !== null && newName.trim()) {
+      const same = data.folders.find((f) => f.name.toLowerCase() === newName.trim().toLowerCase());
+      if (same) clean.folderId = same.id;
+      else {
+        created = newFolder(newName, data.folders);
+        clean.folderId = created.id;
+      }
+    }
     update((d) => ({
       ...d,
       items: existing ? d.items.map((i) => (i.id === it.id ? clean : i)) : [...d.items, clean],
-      folders: clean.folder && !d.folders.includes(clean.folder) ? [...d.folders, clean.folder] : d.folders,
+      folders: created ? [...d.folders, created] : d.folders,
     }));
     toast(existing ? 'Saved' : 'Added to vault');
     go(`item?id=${clean.id}`);
@@ -242,12 +253,28 @@ export function EditItem({ id, presetType, back }: { id: string | null; presetTy
           </div>
           <div className="field">
             <label htmlFor="e-folder">Folder</label>
-            <input id="e-folder" className="input" list="folders" value={it.folder ?? ''} onChange={(e) => set({ folder: e.target.value })} placeholder="e.g. Work, Family, Banking" />
-            <datalist id="folders">
+            <select
+              id="e-folder"
+              className="input"
+              value={newName !== null ? '__new' : (it.folderId ?? '')}
+              onChange={(e) => {
+                if (e.target.value === '__new') setNewName('');
+                else {
+                  setNewName(null);
+                  set({ folderId: e.target.value || undefined });
+                }
+              }}
+            >
+              <option value="">No folder</option>
               {folders.map((f) => (
-                <option key={f} value={f} />
+                <option key={f.id} value={f.id}>
+                  {f.name}
+                  {f.archived ? ' (archived)' : ''}
+                </option>
               ))}
-            </datalist>
+              <option value="__new">+ New folder…</option>
+            </select>
+            {newName !== null && <input className="input" aria-label="New folder name" placeholder="Folder name, e.g. Work" value={newName} onChange={(e) => setNewName(e.target.value)} autoFocus />}
           </div>
           <Toggle label="Favorite" checked={!!it.favorite} onChange={(favorite) => set({ favorite })} />
         </div>

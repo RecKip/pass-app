@@ -6,7 +6,8 @@ import { BackLink, ColoredPassword, Empty, Header, ItemTile, Sheet, StrengthBar,
 import { copy } from '../platform';
 import { toast } from '../toast';
 import { ask } from '../confirm';
-import { cardBrand, fmtDate, groupCard, TYPE_LABEL, toUrl } from '../utils';
+import { cardBrand, fmtDate, folderColor, folderOf, groupCard, TYPE_LABEL, toUrl } from '../utils';
+import { useDark } from '../ui';
 import { hostOf } from '../importer';
 import { report } from '../security';
 
@@ -15,6 +16,7 @@ export function ItemDetail({ id, back = 'vault', embedded }: { id: string; back?
   const item = data.items.find((i) => i.id === id);
   const [history, setHistory] = useState(false);
   const health = useMemo(() => report(data), [data]);
+  const dark = useDark();
   if (!item) return <Empty icon="search" title="Item not found" text="It may have been deleted." action={<a href={href(back)}>Back to vault</a>} />;
 
   const clear = data.settings.clipboardClearSec;
@@ -37,6 +39,12 @@ export function ItemDetail({ id, back = 'vault', embedded }: { id: string; back?
     go(back);
   };
 
+  const folder = folderOf(data, item);
+  const setArchived = (archived: boolean) => {
+    update((d) => ({ ...d, items: d.items.map((i) => (i.id === id ? { ...i, archived: archived || undefined, archivedAt: archived ? Date.now() : undefined } : i)) }));
+    toast(archived ? 'Moved to archive' : 'Restored to vault');
+    if (archived) go(back);
+  };
   const breach = data.breaches[id]?.count ?? 0;
   const reusedWith = health.reused.find((g) => g.some((i) => i.id === id))?.filter((i) => i.id !== id) ?? [];
   const weak = health.weak.some((i) => i.id === id);
@@ -63,11 +71,33 @@ export function ItemDetail({ id, back = 'vault', embedded }: { id: string; back?
           <h1 className="h-item">{item.title}</h1>
           <span className="muted small">
             {item.type === 'login' && item.urls?.[0] ? hostOf(item.urls[0]) : TYPE_LABEL[item.type]}
-            {item.folder ? ` · ${item.folder}` : ''}
           </span>
+          {folder && (
+            <a className="folder-chip" href={href(`vault?f=folder:${folder.id}`)}>
+              <span className="folder-dot" style={{ background: folderColor(folder.color, dark) }} aria-hidden="true" />
+              {folder.name}
+              {folder.archived ? ' (archived)' : ''}
+            </a>
+          )}
         </div>
       </div>
 
+      {(item.archived || folder?.archived) && (
+        <div className="banner muted-banner">
+          <span className="banner-icon">
+            <Icon name="archive" size={20} />
+          </span>
+          <span className="row-main">
+            <span className="row-title">{item.archived ? 'This item is archived' : `In the archived folder "${folder!.name}"`}</span>
+            <span className="row-sub">It's hidden from your vault, search and security check.</span>
+          </span>
+          {item.archived && (
+            <button className="btn secondary small-btn" onClick={() => setArchived(false)}>
+              Restore
+            </button>
+          )}
+        </div>
+      )}
       {breach > 0 && (
         <div className="banner bad">
           <span className="banner-icon">
@@ -184,9 +214,20 @@ export function ItemDetail({ id, back = 'vault', embedded }: { id: string; back?
           </button>
         )}
       </div>
-      <button className="btn danger-ghost" onClick={remove}>
-        <Icon name="trash" size={18} /> Delete item
-      </button>
+      <div className="grid2">
+        {item.archived ? (
+          <button className="btn secondary" onClick={() => setArchived(false)}>
+            <Icon name="archive" size={18} /> Restore
+          </button>
+        ) : (
+          <button className="btn secondary" onClick={() => setArchived(true)}>
+            <Icon name="archive" size={18} /> Archive
+          </button>
+        )}
+        <button className="btn danger-ghost" onClick={remove}>
+          <Icon name="trash" size={18} /> Delete
+        </button>
+      </div>
 
       {history && (
         <Sheet title="Password history" onClose={() => setHistory(false)}>

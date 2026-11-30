@@ -97,10 +97,55 @@ assert.equal((await openVault('correct horse battery')).data.items[0].password, 
 assert.equal(await checkPassword('wrong password'), false);
 const bk = exportBackup()!;
 assert.ok(!bk.includes('hunter2'), 'backup is encrypted');
-assert.equal((await openBackup(bk, 'correct horse battery')).data.settings.name, 'Fahad');
+assert.equal((await openBackup(bk, 'correct horse battery')).data.profile.fullName, 'Fahad');
 await changePassword('new master pass 99', d);
 assert.equal(await checkPassword('correct horse battery'), false);
 assert.equal(await checkPassword('new master pass 99'), true);
 ok('vault: encrypt, unlock, wrong password, encrypted backup, change password');
+
+{
+  const { normalize, activeItems, attachFolders } = await import('../src/utils');
+  const { report } = await import('../src/security');
+  const { backupState } = await import('../src/backup');
+  // A vault saved by v0.1: folders were plain names, the name lived in settings.
+  const old = {
+    v: 1,
+    items: [
+      { id: '1', type: 'login', title: 'A', password: 'x1', folder: 'Work', createdAt: 5, updatedAt: 5 },
+      { id: '2', type: 'login', title: 'B', password: 'x1', folder: 'Shopping', createdAt: 6, updatedAt: 6 },
+      { id: '3', type: 'note', title: 'C', notes: 'n', createdAt: 7, updatedAt: 7 },
+    ],
+    folders: ['Work'],
+    settings: { name: 'Fahad Raza', autoLockMin: 5 },
+  } as never;
+  const d = normalize(old);
+  assert.deepEqual(d.folders.map((f) => f.name), ['Work', 'Shopping']);
+  assert.equal(d.items[0].folderId, d.folders[0].id);
+  assert.equal(d.items[1].folderId, d.folders[1].id);
+  assert.equal(d.items[0].folder, undefined);
+  assert.equal(d.profile.fullName, 'Fahad Raza');
+  assert.equal(d.settings.autoLockMin, 5);
+  assert.equal(d.createdAt, 5);
+  assert.deepEqual(normalize(d), d, 'normalizing twice changes nothing');
+  ok('upgrade from v0.1 vault: folders, profile name');
+
+  assert.equal(report(d).reusedCount, 2);
+  const archivedFolder = { ...d, folders: d.folders.map((f, i) => (i === 1 ? { ...f, archived: true } : f)) };
+  assert.equal(activeItems(archivedFolder).length, 2);
+  assert.equal(report(archivedFolder).reusedCount, 0, 'archived folder items are left out of the security check');
+  const archivedItem = { ...d, items: d.items.map((i) => (i.id === '1' ? { ...i, archived: true } : i)) };
+  assert.equal(activeItems(archivedItem).length, 2);
+  const [fs, items] = attachFolders(d.folders, [{ id: '9', type: 'login', title: 'Z', folder: 'work', createdAt: 1, updatedAt: 1 }]);
+  assert.equal(fs.length, 2, 'import reuses an existing folder, case-insensitive');
+  assert.equal(items[0].folderId, d.folders[0].id);
+  ok('archive hides items and folders; import maps folder names');
+
+  const many = { ...d, items: Array.from({ length: 6 }, (_, i) => ({ ...d.items[0], id: String(i) })) };
+  assert.equal(backupState(many), 'never');
+  assert.equal(backupState({ ...many, backup: { lastAt: Date.now() - 40 * 86400000, remindDays: 30, count: 1 } }), 'due');
+  assert.equal(backupState({ ...many, backup: { lastAt: Date.now() - 40 * 86400000, remindDays: 0, count: 1 } }), 'ok');
+  assert.equal(backupState(d), 'ok', 'no nudge for a nearly empty vault');
+  ok('backup reminder');
+}
 
 console.log(`\nAll ${n} groups passed.`);

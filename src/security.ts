@@ -1,6 +1,7 @@
 // Vault health: weak, reused, old and breached passwords, and logins missing two-factor.
 import type { AppData, Item } from './types';
 import { estimate } from './strength';
+import { activeItems } from './utils';
 
 export const OLD_DAYS = 365;
 
@@ -17,7 +18,7 @@ export interface Report {
   problems: number;
 }
 
-const withPassword = (d: AppData) => d.items.filter((i) => (i.type === 'login' || i.type === 'wifi') && !!i.password);
+const withPassword = (d: AppData) => activeItems(d).filter((i) => (i.type === 'login' || i.type === 'wifi') && !!i.password);
 
 export async function sha1Hex(s: string) {
   const h = new Uint8Array(await crypto.subtle.digest('SHA-1', new TextEncoder().encode(s)));
@@ -33,7 +34,7 @@ export function report(d: AppData, now = Date.now()): Report {
   const reusedCount = reused.reduce((n, g) => n + g.length, 0);
   const old = items.filter((i) => now - (i.passwordChangedAt ?? i.createdAt) > OLD_DAYS * 86_400_000);
   const breached = items.filter((i) => (d.breaches[i.id]?.count ?? 0) > 0);
-  const no2fa = d.items.filter((i) => i.type === 'login' && !i.totp && !!i.password);
+  const no2fa = activeItems(d).filter((i) => i.type === 'login' && !i.totp && !!i.password);
 
   const n = items.length || 1;
   const bad = new Set([...weak, ...reused.flat(), ...breached].map((i) => i.id));

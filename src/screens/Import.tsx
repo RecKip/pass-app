@@ -8,7 +8,7 @@ import { openBackup } from '../vault';
 import { pickFile } from '../platform';
 import { toast } from '../toast';
 import type { Item } from '../types';
-import { normalize } from '../utils';
+import { attachFolders, normalize } from '../utils';
 
 const HOWTO: { name: string; steps: string }[] = [
   { name: 'LastPass', steps: 'On the LastPass website: Advanced options → Export → LastPass CSV file. Enter your LastPass master password and save the file.' },
@@ -53,8 +53,10 @@ export function Import() {
     const fresh = skipDupes ? items.filter((i) => !existing.has(key(i))) : items;
     const ids = new Set(data.items.map((i) => i.id));
     const safe = fresh.map((i) => (ids.has(i.id) ? { ...i, id: crypto.randomUUID().replace(/-/g, '').slice(0, 16) } : i));
-    const folders = [...new Set(safe.map((i) => i.folder).filter(Boolean) as string[])];
-    update((d) => ({ ...d, items: [...d.items, ...safe], folders: [...new Set([...d.folders, ...folders])] }));
+    update((d) => {
+      const [folders, withIds] = attachFolders(d.folders, safe);
+      return { ...d, items: [...d.items, ...withIds], folders };
+    });
     toast(`Imported ${safe.length} item${safe.length === 1 ? '' : 's'} from ${source}`);
     go('vault');
   };
@@ -63,7 +65,12 @@ export function Import() {
     setError('');
     try {
       const { data: other } = await openBackup(backup!.text, bpass);
-      add(normalize(other).items, 'backup');
+      // Carry folders over by name, since the backup's folder ids belong to another vault.
+      const o = normalize(other);
+      add(
+        o.items.map((i) => ({ ...i, folderId: undefined, folder: o.folders.find((f) => f.id === i.folderId)?.name })),
+        'backup',
+      );
     } catch (e) {
       setError((e as Error).message === 'Wrong password' ? "That isn't the password for this backup" : (e as Error).message);
     }

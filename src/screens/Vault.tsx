@@ -2,18 +2,19 @@ import { useMemo, useState } from 'react';
 import { useStore } from '../store';
 import { Icon } from '../icons';
 import { go, href } from '../router';
-import { Badge, Empty, Header, ItemTile, useWide } from '../ui';
-import type { Item, ItemType } from '../types';
-import { matches, subtitle, TYPE_PLURAL } from '../utils';
+import { Badge, Empty, Header, ItemTile, useDark, useWide } from '../ui';
+import type { Folder, Item, ItemType } from '../types';
+import { activeItems, firstName, folderColor, folderOf, matches, subtitle, TYPE_PLURAL } from '../utils';
+import { backupState } from '../backup';
 import { report } from '../security';
 import { ItemDetail } from './ItemDetail';
 
 export type Filter = 'all' | 'fav' | ItemType | `folder:${string}`;
 
-export function filterLabel(f: Filter) {
+export function filterLabel(f: Filter, folders: Folder[] = []) {
   if (f === 'all') return 'All items';
   if (f === 'fav') return 'Favorites';
-  if (f.startsWith('folder:')) return f.slice(7);
+  if (f.startsWith('folder:')) return folders.find((x) => x.id === f.slice(7))?.name ?? 'Folder';
   return TYPE_PLURAL[f as ItemType];
 }
 
@@ -28,28 +29,36 @@ export function Vault({ filter, selected }: { filter: Filter; selected?: string 
   const [q, setQ] = useState('');
   const health = useMemo(() => report(data), [data]);
   const problems = health.problems;
+  const dark = useDark();
+  const active = useMemo(() => activeItems(data), [data]);
+  const folder = filter.startsWith('folder:') ? data.folders.find((f) => f.id === filter.slice(7)) : undefined;
+  const backup = backupState(data);
 
   const counts = useMemo(() => {
     const c: Record<string, number> = { all: data.items.length, fav: data.items.filter((i) => i.favorite).length };
-    for (const i of data.items) c[i.type] = (c[i.type] ?? 0) + 1;
+    c.all = active.length;
+    c.fav = active.filter((i) => i.favorite).length;
+    for (const i of active) c[i.type] = (c[i.type] ?? 0) + 1;
     return c;
-  }, [data.items]);
+  }, [data.items, active]);
 
   const list = useMemo(() => {
-    let items = data.items.filter((i) => matches(i, q));
+    // An archived folder can still be opened from the Folders screen, so show its items there.
+    const base = folder?.archived ? data.items.filter((i) => i.folderId === folder.id) : active;
+    let items = base.filter((i) => matches(i, q, folderOf(data, i)?.name));
     if (filter === 'fav') items = items.filter((i) => i.favorite);
-    else if (filter.startsWith('folder:')) items = items.filter((i) => i.folder === filter.slice(7));
+    else if (filter.startsWith('folder:')) items = items.filter((i) => i.folderId === filter.slice(7));
     else if (filter !== 'all') items = items.filter((i) => i.type === filter);
     return items.sort((a, b) => a.title.localeCompare(b.title, undefined, { sensitivity: 'base' }));
-  }, [data.items, q, filter]);
+  }, [data, active, q, filter, folder]);
 
   const recent = useMemo(
     () =>
-      [...data.items]
+      [...active]
         .filter((i) => i.usedAt)
         .sort((a, b) => (b.usedAt ?? 0) - (a.usedAt ?? 0))
         .slice(0, 4),
-    [data.items],
+    [active],
   );
 
   // A–Z sections
@@ -96,10 +105,10 @@ export function Vault({ filter, selected }: { filter: Filter; selected?: string 
   const chips: Filter[] = ['all', 'fav', 'login', 'card', 'note', 'wifi', 'identity'];
   const listPane = (
     <div className="page vault-list">
-      {!wide && (
+      {!wide && !folder && (
         <Header
           big
-          sub={data.settings.name ? `${greeting()}, ${data.settings.name.split(' ')[0]}` : greeting()}
+          sub={firstName(data.profile) ? `${greeting()}, ${firstName(data.profile)}` : greeting()}
           title="Vault"
           right={
             <button className="btn-icon" onClick={lock} aria-label="Lock vault">
@@ -108,18 +117,32 @@ export function Vault({ filter, selected }: { filter: Filter; selected?: string 
           }
         />
       )}
-      {wide && <h1 className="pane-title">{filterLabel(filter)}</h1>}
+      {wide && !folder && <h1 className="pane-title">{filterLabel(filter, data.folders)}</h1>}
+      {folder && (
+        <div className="folder-head">
+          {!wide && (
+            <a className="btn-icon" href={href('folders')} aria-label="Back to folders">
+              <Icon name="chevL" />
+            </a>
+          )}
+          <span className="folder-dot big" style={{ background: folderColor(folder.color, dark) }} aria-hidden="true" />
+          <h1 className="pane-title" style={{ padding: 0 }}>
+            {folder.name}
+          </h1>
+          {folder.archived && <Badge tone="muted">Archived</Badge>}
+        </div>
+      )}
       <label className="search">
         <Icon name="search" size={18} />
-        <input placeholder={`Search ${data.items.length} items`} aria-label="Search vault" value={q} onChange={(e) => setQ(e.target.value)} type="search" />
+        <input placeholder={folder ? `Search ${folder.name}` : `Search ${counts.all} items`} aria-label="Search vault" value={q} onChange={(e) => setQ(e.target.value)} type="search" />
       </label>
-      {!wide && (
+      {!wide && !folder && (
         <div className="chips" role="tablist" aria-label="Show">
           {chips
             .filter((c) => c === 'all' || counts[c])
             .map((c) => (
               <button key={c} role="tab" aria-selected={filter === c} className={`chip ${filter === c ? 'on' : ''}`} onClick={() => go(c === 'all' ? 'vault' : `vault?f=${c}`)}>
-                {filterLabel(c).replace('All items', 'All')} {counts[c] ?? 0}
+                {filterLabel(c, data.folders).replace('All items', 'All')} {counts[c] ?? 0}
               </button>
             ))}
         </div>
@@ -136,6 +159,18 @@ export function Vault({ filter, selected }: { filter: Filter; selected?: string 
             <span className="row-sub">
               {[health.breached.length && `${health.breached.length} breached`, health.reusedCount && `${health.reusedCount} reused`, health.weak.length && `${health.weak.length} weak`].filter(Boolean).join(' · ')}
             </span>
+          </span>
+          <Icon name="chevR" size={18} />
+        </a>
+      )}
+      {backup !== 'ok' && filter === 'all' && !q && (
+        <a className="banner info" href={href('profile')}>
+          <span className="banner-icon">
+            <Icon name="download" size={20} />
+          </span>
+          <span className="row-main">
+            <span className="row-title">{backup === 'never' ? 'Back up your vault' : 'Time for a fresh backup'}</span>
+            <span className="row-sub">{backup === 'never' ? "You haven't saved a backup yet. If this device is lost, so is the vault." : `Your last backup is over ${data.backup.remindDays} days old.`}</span>
           </span>
           <Icon name="chevR" size={18} />
         </a>
@@ -157,7 +192,20 @@ export function Vault({ filter, selected }: { filter: Filter; selected?: string 
           }
         />
       ) : list.length === 0 ? (
-        <Empty icon="search" title="Nothing found" text={q ? `No items match "${q}".` : 'Nothing here yet.'} />
+        folder && !q ? (
+          <Empty
+            icon="folder"
+            title="This folder is empty"
+            text="Add an item here, or choose this folder when you edit an item."
+            action={
+              <a className="btn primary" href={href(`edit?type=login&folder=${folder.id}`)}>
+                Add an item
+              </a>
+            }
+          />
+        ) : (
+          <Empty icon="search" title="Nothing found" text={q ? `No items match "${q}".` : 'Nothing here yet.'} />
+        )
       ) : (
         <>
           {!q && filter === 'all' && recent.length > 0 && (
@@ -175,7 +223,7 @@ export function Vault({ filter, selected }: { filter: Filter; selected?: string 
         </>
       )}
       {!wide && (
-        <a className="fab" href={href('edit?type=login')} aria-label="Add item">
+        <a className="fab" href={href(`edit?type=login${folder ? '&folder=' + folder.id : ''}`)} aria-label="Add item">
           <Icon name="plus" size={26} stroke={2.4} />
         </a>
       )}

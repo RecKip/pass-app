@@ -1,5 +1,5 @@
 // Import from LastPass, Chrome / Edge / Brave, Firefox, Safari / Apple Passwords, Bitwarden and 1Password CSV exports.
-import type { Item } from './types';
+import type { Folder, Item } from './types';
 import { uid } from './utils';
 
 /** RFC 4180 CSV: quoted fields, doubled quotes, newlines inside quotes. */
@@ -142,10 +142,11 @@ export function hostOf(url?: string) {
 }
 
 /** Plain CSV export (Chrome / Bitwarden-compatible columns). This file is NOT encrypted. */
-export function exportCsv(items: Item[]): string {
+export function exportCsv(items: Item[], folders: Folder[] = []): string {
+  const fname = (i: Item) => folders.find((f) => f.id === i.folderId)?.name ?? '';
   const esc = (v = '') => (/[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
   const out = [['name', 'url', 'username', 'password', 'totp', 'notes', 'folder'].join(',')];
   for (const i of items)
-    if (i.type === 'login' || i.type === 'wifi') out.push([i.title, i.urls?.[0] ?? '', i.username ?? i.ssid ?? '', i.password ?? '', i.totp ?? '', i.notes ?? '', i.folder ?? ''].map(esc).join(','));
+    if (i.type === 'login' || i.type === 'wifi') out.push([i.title, i.urls?.[0] ?? '', i.username ?? i.ssid ?? '', i.password ?? '', i.totp ?? '', i.notes ?? '', fname(i)].map(esc).join(','));
   return out.join('\n');
 }

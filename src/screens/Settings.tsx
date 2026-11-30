@@ -2,10 +2,11 @@ import { useEffect, useState } from 'react';
 import { useStore } from '../store';
 import { Icon, type IconName } from '../icons';
 import { href } from '../router';
-import { Header, Segmented, Sheet, Toggle } from '../ui';
+import { BackLink, Header, Segmented, Sheet, Toggle, useWide } from '../ui';
 import { ask } from '../confirm';
 import { toast } from '../toast';
-import { changePassword, checkPassword, exportBackup, getMeta, setMeta, wipeVault } from '../vault';
+import { changePassword, checkPassword, getMeta, setMeta, wipeVault } from '../vault';
+import { saveBackup } from '../backup';
 import { BioName, bioName, biometricAvailable, biometricEnabled, disableBiometric, enableBiometric, refreshBiometric, saveFile, stamp } from '../platform';
 import { estimate } from '../strength';
 import { StrengthBar } from '../ui';
@@ -32,16 +33,19 @@ export function Settings() {
     setAskBio(true);
   };
 
+  const wide = useWide();
   const backup = async () => {
-    const text = exportBackup();
-    if (!text) return;
-    await saveFile(`passkeyvault-backup-${stamp()}.json`, text);
-    toast('Backup saved. It opens only with your master password.');
+    try {
+      await saveBackup(update);
+      toast('Backup saved. It opens only with your master password.');
+    } catch (e) {
+      toast((e as Error).message);
+    }
   };
 
   const csv = async () => {
     if (!(await ask('This saves every password in a plain, unencrypted file that anyone with the file can read. Only do this to move to another app, and delete the file afterwards.', { ok: 'Export', verify: true }))) return;
-    await saveFile(`passkeyvault-export-${stamp()}.csv`, exportCsv(data.items), 'text/csv');
+    await saveFile(`passkeyvault-export-${stamp()}.csv`, exportCsv(data.items, data.folders), 'text/csv');
   };
 
   const erase = async () => {
@@ -53,7 +57,7 @@ export function Settings() {
 
   return (
     <div className="page narrow">
-      <Header big title="Settings" />
+      {wide ? <Header big title="Settings" /> : <Header title="Settings" left={<BackLink to="profile" label="Back to profile" />} />}
 
       <Group title="Security">
         <div className="row">
@@ -99,15 +103,11 @@ export function Settings() {
             ]}
           />
         </div>
-        <div className="row">
-          <label className="row-main" htmlFor="set-name">
-            <span className="row-title">Your name</span>
-          </label>
-          <input id="set-name" className="input" style={{ maxWidth: 200 }} value={s.name} onChange={(e) => set({ name: e.target.value })} />
-        </div>
       </Group>
 
       <Group title="Your data">
+        <Link icon="user" label="Profile and backup" sub="Your details, backup status and reminders" to="profile" />
+        <Link icon="folder" label="Folders and archive" sub="Create, reorder and archive folders" to="folders" />
         <Link icon="upload" label="Import passwords" sub="From LastPass, Chrome, Apple Passwords, Bitwarden, 1Password or a PassKey Vault backup" to="import" />
         <Link icon="download" label="Save encrypted backup" sub="A file that only your master password opens" onClick={backup} />
         <Link icon="note" label="Export as CSV" sub="Unencrypted, for moving to another app" onClick={csv} />
@@ -146,7 +146,7 @@ export function Settings() {
   );
 }
 
-function Group({ title, children }: { title: string; children: React.ReactNode }) {
+export function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="section">
       <h2 className="label">{title}</h2>
@@ -155,7 +155,7 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-function Link({ icon, label, sub, to, onClick, danger }: { icon: IconName; label: string; sub?: string; to?: string; onClick?: () => void; danger?: boolean }) {
+export function Link({ icon, label, sub, to, onClick, danger }: { icon: IconName; label: string; sub?: string; to?: string; onClick?: () => void; danger?: boolean }) {
   const inner = (
     <>
       <span className={`set-icon ${danger ? 'danger' : ''}`}>

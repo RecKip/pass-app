@@ -16,8 +16,12 @@ export interface Item {
   id: string;
   type: ItemType;
   title: string;
+  folderId?: string;
+  /** Only used while importing (a folder name from the file); turned into folderId on import. */
   folder?: string;
   favorite?: boolean;
+  archived?: boolean;
+  archivedAt?: number;
   notes?: string;
   // login
   username?: string;
@@ -46,6 +50,36 @@ export interface Item {
   passwordChangedAt?: number;
 }
 
+export interface Folder {
+  id: string;
+  name: string;
+  color: string; // one of FOLDER_COLORS
+  archived?: boolean;
+  archivedAt?: number;
+  createdAt: number;
+}
+
+export interface Profile {
+  fullName: string;
+  nickname: string; // used in greetings
+  email: string;
+  phone: string;
+  company: string;
+  jobTitle: string;
+  birthday: string; // yyyy-mm-dd
+  country: string;
+  city: string;
+  address: string;
+  website: string;
+  photo?: string; // small JPEG data URL, stored encrypted inside the vault
+}
+
+export interface BackupInfo {
+  lastAt?: number;
+  remindDays: number; // 0 = never remind
+  count: number;
+}
+
 export interface GenOptions {
   mode: 'random' | 'passphrase' | 'pin';
   length: number;
@@ -62,7 +96,8 @@ export interface GenOptions {
 }
 
 export interface Settings {
-  name: string;
+  /** Old versions kept the name here; it now lives in profile.fullName. */
+  name?: string;
   autoLockMin: number; // minutes away (in background / idle) before locking; 0 = right away
   clipboardClearSec: number; // 0 = never
   theme: 'system' | 'light' | 'dark';
@@ -78,7 +113,11 @@ export interface BreachResult {
 export interface AppData {
   v: 1;
   items: Item[];
-  folders: string[];
+  /** In display order. */
+  folders: Folder[];
+  profile: Profile;
+  backup: BackupInfo;
+  createdAt: number;
   settings: Settings;
   genHistory: { value: string; at: number }[];
   breaches: Record<string, BreachResult>;

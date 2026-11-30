@@ -1,4 +1,4 @@
-import type { AppData, Item, ItemType } from './types';
+import type { AppData, Folder, Item, ItemType, Profile } from './types';
 import { DEFAULT_GEN } from './generator';
 
 export const uid = () => {
@@ -6,29 +6,109 @@ export const uid = () => {
   return [...b].map((x) => x.toString(36).padStart(2, '0')).join('').slice(0, 16);
 };
 
+export const EMPTY_PROFILE: Profile = { fullName: '', nickname: '', email: '', phone: '', company: '', jobTitle: '', birthday: '', country: '', city: '', address: '', website: '' };
+
 export function emptyData(name = ''): AppData {
   return {
     v: 1,
     items: [],
     folders: [],
-    settings: { name, autoLockMin: 1, clipboardClearSec: 30, theme: 'system', gen: { ...DEFAULT_GEN } },
+    profile: { ...EMPTY_PROFILE, fullName: name },
+    backup: { remindDays: 30, count: 0 },
+    createdAt: Date.now(),
+    settings: { autoLockMin: 1, clipboardClearSec: 30, theme: 'system', gen: { ...DEFAULT_GEN } },
     genHistory: [],
     breaches: {},
   };
 }
 
-/** Fills in anything missing from older versions or imports. */
-export function normalize(d: Partial<AppData>): AppData {
+// Folder colours: a dark-mode and a light-mode shade of each, readable on both backgrounds.
+export const FOLDER_COLORS: Record<string, { dark: string; light: string; label: string }> = {
+  blue: { dark: '#5B8CFF', light: '#2F55E0', label: 'Blue' },
+  teal: { dark: '#2DD4BF', light: '#0D8074', label: 'Teal' },
+  green: { dark: '#4ADE80', light: '#15803D', label: 'Green' },
+  amber: { dark: '#FFB547', light: '#A35A00', label: 'Amber' },
+  red: { dark: '#F87171', light: '#C52828', label: 'Red' },
+  pink: { dark: '#F472B6', light: '#BE185D', label: 'Pink' },
+  purple: { dark: '#A78BFA', light: '#6D28D9', label: 'Purple' },
+  gray: { dark: '#98A2B8', light: '#5B6475', label: 'Gray' },
+};
+const COLOR_KEYS = Object.keys(FOLDER_COLORS);
+export const folderColor = (c: string, dark: boolean) => (FOLDER_COLORS[c] ?? FOLDER_COLORS.blue)[dark ? 'dark' : 'light'];
+export const nextColor = (folders: Folder[]) => COLOR_KEYS[folders.length % COLOR_KEYS.length];
+
+export function newFolder(name: string, folders: Folder[], color?: string): Folder {
+  return { id: uid(), name: name.trim(), color: color ?? nextColor(folders), createdAt: Date.now() };
+}
+
+/** Finds a folder by name (case-insensitive), creating it if needed. Returns the new list and the folder's id. */
+export function ensureFolder(folders: Folder[], name: string): [Folder[], string] {
+  const n = name.trim();
+  const found = folders.find((f) => f.name.toLowerCase() === n.toLowerCase());
+  if (found) return [folders, found.id];
+  const f = newFolder(n, folders);
+  return [[...folders, f], f.id];
+}
+
+/** Turns folder names on items (from imports or older versions) into real folders. */
+export function attachFolders(folders: Folder[], items: Item[]): [Folder[], Item[]] {
+  let fs = folders;
+  const out = items.map((i) => {
+    if (!i.folder) return i;
+    const [next, id] = ensureFolder(fs, i.folder.replace(/\\/g, '/'));
+    fs = next;
+    const { folder: _drop, ...rest } = i;
+    void _drop;
+    return { ...rest, folderId: rest.folderId ?? id };
+  });
+  return [fs, out];
+}
+
+/** Fills in anything missing from older versions or imports, and upgrades the old folder format. */
+export function normalize(d: Omit<Partial<AppData>, 'folders'> & { folders?: unknown[] }): AppData {
   const e = emptyData();
+  // v0.1 stored folders as plain names and items as `folder: "Work"`.
+  let folders: Folder[] = [];
+  for (const f of Array.isArray(d.folders) ? d.folders : []) {
+    if (typeof f === 'string') {
+      if (f.trim() && !folders.some((x) => x.name.toLowerCase() === f.trim().toLowerCase())) folders.push(newFolder(f, folders));
+    } else if (f && typeof f === 'object' && 'id' in f) folders.push({ ...(f as Folder), color: (f as Folder).color || nextColor(folders) });
+  }
+  const [fs, items] = attachFolders(folders, Array.isArray(d.items) ? d.items : []);
+  folders = fs;
+  const ids = new Set(folders.map((f) => f.id));
+  const settings = { ...e.settings, ...(d.settings ?? {}), gen: { ...e.settings.gen, ...(d.settings?.gen ?? {}) } };
+  const profile = { ...EMPTY_PROFILE, ...(d.profile ?? {}) };
+  if (!profile.fullName && settings.name) profile.fullName = settings.name;
+  delete settings.name;
   return {
     ...e,
     ...d,
-    items: Array.isArray(d.items) ? d.items : [],
-    folders: Array.isArray(d.folders) ? d.folders : [],
-    settings: { ...e.settings, ...(d.settings ?? {}), gen: { ...e.settings.gen, ...(d.settings?.gen ?? {}) } },
+    items: items.map((i) => (i.folderId && !ids.has(i.folderId) ? { ...i, folderId: undefined } : i)),
+    folders,
+    profile,
+    backup: { ...e.backup, ...(d.backup ?? {}) },
+    createdAt: d.createdAt ?? Math.min(e.createdAt, ...items.map((i) => i.createdAt).filter(Number.isFinite)),
+    settings,
     genHistory: Array.isArray(d.genHistory) ? d.genHistory : [],
     breaches: d.breaches ?? {},
   } as AppData;
+}
+
+// ---------- archive ----------
+
+export const folderOf = (d: Pick<AppData, 'folders'>, i: Pick<Item, 'folderId'>) => (i.folderId ? d.folders.find((f) => f.id === i.folderId) : undefined);
+
+/** Archived items, and everything inside an archived folder, are hidden from the vault and the security check. */
+export const isArchived = (d: Pick<AppData, 'folders'>, i: Item) => !!i.archived || !!folderOf(d, i)?.archived;
+export const activeItems = (d: Pick<AppData, 'folders' | 'items'>) => d.items.filter((i) => !isArchived(d, i));
+
+export function firstName(p: Profile) {
+  return (p.nickname || p.fullName).trim().split(/\s+/)[0] ?? '';
+}
+export function initials(p: Profile) {
+  const parts = (p.fullName || p.nickname || '').trim().split(/\s+/).filter(Boolean);
+  return ((parts[0]?.[0] ?? '') + (parts.length > 1 ? parts[parts.length - 1][0] : '')).toUpperCase() || '?';
 }
 
 export const TYPE_LABEL: Record<ItemType, string> = {
@@ -89,10 +169,10 @@ export function subtitle(i: Item) {
   }
 }
 
-export function matches(i: Item, q: string) {
+export function matches(i: Item, q: string, folderName?: string) {
   if (!q) return true;
   const s = q.toLowerCase();
-  return [i.title, i.username, i.folder, i.notes, i.ssid, i.fullName, i.email, i.cardholder, ...(i.urls ?? [])].some((v) => v && v.toLowerCase().includes(s));
+  return [i.title, i.username, folderName, i.notes, i.ssid, i.fullName, i.email, i.cardholder, ...(i.urls ?? [])].some((v) => v && v.toLowerCase().includes(s));
 }
 
 export function ago(t?: number) {

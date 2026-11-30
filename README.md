@@ -6,7 +6,11 @@ One React + TypeScript codebase that runs as a website (installable as a PWA) an
 - **Encrypted vault**: one master password (min. 10 characters, strength-checked) protects everything. AES-256-GCM, key from PBKDF2-SHA256 with 600,000 rounds and a random salt. The key exists only in memory while unlocked; nothing readable is ever stored or sent.
 - **Unlock**: master password, or Face ID / fingerprint on phones (password kept in the iOS Keychain / Android Keystore, tied to the current biometrics). Wrong tries slow down after 5 attempts. Optional lock-screen hint.
 - **Auto-lock** when the app is in the background or idle (immediately, 1, 5, 15 or 60 minutes). **Clipboard auto-clear** after copying a password or code.
-- **Item types**: logins (username, password, several websites, 2FA key, extra fields), payment cards, secure notes, Wi-Fi, identities. Folders, favorites, search, A–Z list, recently used.
+- **Item types**: logins (username, password, several websites, 2FA key, extra fields), payment cards, secure notes, Wi-Fi, identities. Favorites, search, A–Z list, recently used.
+- **Folders**: create, rename, colour, reorder (drag the handle, arrow keys, or Move up / down), delete (items are kept). Folders from imports are created automatically.
+- **Archive**: archive a whole folder or a single item. Archived things are hidden from the vault, search and security check, listed on the Archive screen, and restored with one tap.
+- **Profile**: name, nickname, photo, email, phone, company, job title, date of birth, website, city, country, address (all inside the encrypted vault). Vault summary, and "save my details as an identity item".
+- **Backup**: last backup date and count, save encrypted backup, restore / merge a backup, and a weekly / monthly / 3-monthly reminder shown in the vault.
 - **Two-factor codes (TOTP)**: paste a site's setup key or `otpauth://` link and the 6-digit code shows with a countdown. Tested against the RFC 4226 / 6238 test vectors (SHA-1, SHA-256, SHA-512).
 - **Generator**: random (8–64 chars, character sets, avoid look-alikes), passphrase (EFF 7,776-word list) or PIN. Uses the crypto random source with rejection sampling. Shows strength in bits and crack time. Last 20 kept (encrypted).
 - **Security check**: score, breached (Have I Been Pwned, k-anonymity: only 5 characters of the SHA-1 hash leave the device), reused, weak, over a year old, logins without 2FA.
@@ -45,7 +49,8 @@ npm test         # crypto, 2FA codes, generator, strength, CSV import
 - `src/security.ts` – security report and breach check; `src/importer.ts` – CSV import/export
 - `src/platform.ts` – clipboard, Face ID / fingerprint, saving files on phones
 - `src/store.tsx` – app state, encrypted save on every change, auto-lock
-- `src/screens/` – Lock, Vault, ItemDetail, EditItem, Generator, Security, Settings, Import
+- `src/screens/` – Lock, Vault, ItemDetail, EditItem, Folders (+ Archive), Profile, Generator, Security, Settings, Import
+- `src/backup.ts` – saving backups and the reminder; `src/utils.ts` – folders, archive helpers, upgrading older vaults
 - `site/` – landing page, privacy page and screenshots
 
 Passphrase word list: [EFF large wordlist](https://www.eff.org/dice), CC BY 3.0.
