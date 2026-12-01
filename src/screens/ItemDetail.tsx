@@ -6,8 +6,11 @@ import { BackLink, ColoredPassword, Empty, Header, ItemTile, Sheet, StrengthBar,
 import { copy } from '../platform';
 import { toast } from '../toast';
 import { ask } from '../confirm';
-import { cardBrand, fmtDate, folderColor, folderOf, groupCard, TYPE_LABEL, toUrl } from '../utils';
-import { useDark } from '../ui';
+import { cardBrand, fmtDate, folderOf, groupCard, TYPE_LABEL, toUrl } from '../utils';
+import { sectionPath } from '../sections';
+import { SectionBadge } from './Folders';
+import { StatusBadge } from './Subscriptions';
+import { CYCLES, daysUntil, money, monthly, nextRenewal, parseDay, whenText } from '../subscriptions';
 import { hostOf } from '../importer';
 import { report } from '../security';
 
@@ -16,7 +19,6 @@ export function ItemDetail({ id, back = 'vault', embedded }: { id: string; back?
   const item = data.items.find((i) => i.id === id);
   const [history, setHistory] = useState(false);
   const health = useMemo(() => report(data), [data]);
-  const dark = useDark();
   if (!item) return <Empty icon="search" title="Item not found" text="It may have been deleted." action={<a href={href(back)}>Back to vault</a>} />;
 
   const clear = data.settings.clipboardClearSec;
@@ -74,8 +76,8 @@ export function ItemDetail({ id, back = 'vault', embedded }: { id: string; back?
           </span>
           {folder && (
             <a className="folder-chip" href={href(`vault?f=folder:${folder.id}`)}>
-              <span className="folder-dot" style={{ background: folderColor(folder.color, dark) }} aria-hidden="true" />
-              {folder.name}
+              <SectionBadge f={folder} size={20} />
+              {sectionPath(data, folder)}
               {folder.archived ? ' (archived)' : ''}
             </a>
           )}
@@ -88,7 +90,7 @@ export function ItemDetail({ id, back = 'vault', embedded }: { id: string; back?
             <Icon name="archive" size={20} />
           </span>
           <span className="row-main">
-            <span className="row-title">{item.archived ? 'This item is archived' : `In the archived folder "${folder!.name}"`}</span>
+            <span className="row-title">{item.archived ? 'This item is archived' : `In an archived section (${sectionPath(data, folder)})`}</span>
             <span className="row-sub">It's hidden from your vault, search and security check.</span>
           </span>
           {item.archived && (
@@ -121,7 +123,9 @@ export function ItemDetail({ id, back = 'vault', embedded }: { id: string; back?
         </div>
       )}
 
-      {item.type === 'login' && (
+      {item.type === 'subscription' && <SubscriptionPanel id={id} />}
+
+      {(item.type === 'login' || (item.type === 'subscription' && (item.username || item.password || item.totp))) && (
         <div className="card list">
           {item.username && <Field label="Username" value={item.username} onCopy={() => doCopy(item.username!, 'Username', false)} />}
           {item.password && (
@@ -282,3 +286,83 @@ function SecretField({ label, value, onCopy, colored, children }: { label: strin
   );
 }
 
+
+/** Price, renewal and payment details of a subscription, with Cancel / Reactivate. */
+function SubscriptionPanel({ id }: { id: string }) {
+  const { data, update } = useStore();
+  const i = data.items.find((x) => x.id === id)!;
+  const next = nextRenewal(i);
+  const days = next ? daysUntil(next) : null;
+  const live = i.subStatus !== 'paused' && i.subStatus !== 'cancelled';
+  const card = i.cardId ? data.items.find((x) => x.id === i.cardId) : undefined;
+  const cycle = CYCLES.find((c) => c.value === (i.cycle ?? 'monthly'))!;
+  const setStatus = (subStatus: 'active' | 'cancelled') => {
+    update((d) => ({ ...d, items: d.items.map((x) => (x.id === id ? { ...x, subStatus, cancelledAt: subStatus === 'cancelled' ? Date.now() : undefined, updatedAt: Date.now() } : x)) }));
+    toast(subStatus === 'cancelled' ? 'Marked as cancelled' : 'Marked as active');
+  };
+  return (
+    <>
+      <div className="card sub-hero">
+        <div className="row-between">
+          <span className="sub-amount num">{i.amount != null ? money(i.amount, i.currency) : 'No price'}</span>
+          <StatusBadge s={i.subStatus} />
+        </div>
+        <span className="muted">
+          per {cycle.per}
+          {i.plan ? ` · ${i.plan}` : ''}
+          {i.amount && i.cycle && i.cycle !== 'monthly' ? ` · about ${money(monthly(i), i.currency)} a month` : ''}
+          {i.amount && i.cycle !== 'yearly' ? ` · ${money(monthly(i) * 12, i.currency)} a year` : ''}
+        </span>
+        {live && next && (
+          <div className={`renew ${days != null && days <= (i.remindDays ?? 3) ? 'soon' : ''}`}>
+            <Icon name="calendar" size={18} />
+            <span>
+              {i.autoRenew === false ? 'Ends' : i.subStatus === 'trial' ? 'Trial ends' : 'Renews'} <strong>{whenText(days!)}</strong> · {fmtDate(next.getTime())}
+            </span>
+          </div>
+        )}
+        {i.subStatus === 'cancelled' && <span className="small muted">Cancelled {i.cancelledAt ? fmtDate(i.cancelledAt) : ''}</span>}
+      </div>
+      <div className="card list">
+        {card && (
+          <a className="field-row link-row" href={href(`item?id=${card.id}`)} style={{ color: 'inherit' }}>
+            <div className="row-main">
+              <span className="f-label">Paid with</span>
+              <span className="f-value">
+                {card.title}
+                {card.cardNumber && !card.title.includes(card.cardNumber.replace(/\D/g, '').slice(-4)) ? ` · •••• ${card.cardNumber.replace(/\D/g, '').slice(-4)}` : ''}
+              </span>
+            </div>
+            <Icon name="chevR" size={18} />
+          </a>
+        )}
+        {i.startDate && parseDay(i.startDate) && (
+          <div className="field-row">
+            <div className="row-main">
+              <span className="f-label">Subscribed since</span>
+              <span className="f-value">{fmtDate(parseDay(i.startDate)!.getTime())}</span>
+            </div>
+          </div>
+        )}
+        <div className="field-row">
+          <div className="row-main">
+            <span className="f-label">Renewal</span>
+            <span className="f-value">
+              {i.autoRenew === false ? 'Does not renew automatically' : 'Renews automatically'}
+              {(i.remindDays ?? 3) > 0 ? ` · reminder ${i.remindDays ?? 3} day${(i.remindDays ?? 3) === 1 ? '' : 's'} before` : ''}
+            </span>
+          </div>
+        </div>
+      </div>
+      {i.subStatus === 'cancelled' || i.subStatus === 'paused' ? (
+        <button className="btn secondary" onClick={() => setStatus('active')}>
+          <Icon name="repeat" size={18} /> Mark as active again
+        </button>
+      ) : (
+        <button className="btn secondary" onClick={() => setStatus('cancelled')}>
+          <Icon name="close" size={18} /> Mark as cancelled
+        </button>
+      )}
+    </>
+  );
+}

@@ -5,13 +5,16 @@ import { go } from '../router';
 import { BackLink, Header, ItemTile, Segmented, Sheet, StrengthBar, Toggle } from '../ui';
 import type { CustomField, Item, ItemType } from '../types';
 import { newFolder, TYPE_LABEL, uid } from '../utils';
+import { placeSection } from '../sections';
+import { CURRENCIES, CYCLES, parseDay, toDay, addCycle } from '../subscriptions';
+import type { Cycle, SubStatus } from '../types';
 import { isValidTotp } from '../totp';
 import { hostOf } from '../importer';
 import { generate } from '../generator';
 import { GeneratorPanel } from './Generator';
 import { toast } from '../toast';
 
-const TYPES: ItemType[] = ['login', 'card', 'note', 'wifi', 'identity'];
+const TYPES: ItemType[] = ['login', 'subscription', 'card', 'note', 'wifi', 'identity'];
 
 export function EditItem({ id, presetType, presetFolder, back }: { id: string | null; presetType: ItemType | null; presetFolder?: string | null; back?: string | null }) {
   const { data, update } = useStore();
@@ -32,7 +35,10 @@ export function EditItem({ id, presetType, presetFolder, back }: { id: string | 
   const [gen, setGen] = useState(false);
   const [error, setError] = useState('');
   const set = (patch: Partial<Item>) => setIt((x) => ({ ...x, ...patch }));
+  const [amountText, setAmountText] = useState(existing?.amount != null ? String(existing.amount) : '');
+  const cards = data.items.filter((i) => i.type === 'card' && !i.archived);
   const folders = useMemo(() => data.folders.filter((f) => !f.archived || f.id === it.folderId), [data.folders, it.folderId]);
+  const sectionLabel = (f: (typeof folders)[number]) => (f.parentId ? `\u00a0\u00a0\u00a0\u00a0${f.name}` : f.name) + (f.archived ? ' (archived)' : f.hidden ? ' (hidden)' : '');
   const [newName, setNewName] = useState<string | null>(null);
   const backTo = back || (existing ? `item?id=${existing.id}` : presetFolder ? `vault?f=folder:${presetFolder}` : 'vault');
 
@@ -45,8 +51,28 @@ export function EditItem({ id, presetType, presetFolder, back }: { id: string | 
     const now = Date.now();
     const pwChanged = !!existing && (existing.password ?? '') !== (it.password ?? '');
     const history = pwChanged && existing!.password ? [...(existing!.history ?? []), { password: existing!.password, changedAt: now }].slice(-10) : it.history;
+    let amount: number | undefined;
+    if (it.type === 'subscription') {
+      const t = amountText.replace(/[^\d.,]/g, '').replace(',', '.');
+      if (t && !Number.isFinite(Number(t))) return setError('Enter the price as a number, e.g. 15.99');
+      amount = t ? Math.round(Number(t) * 100) / 100 : undefined;
+      if (it.nextRenewal && !parseDay(it.nextRenewal)) return setError('Choose a valid renewal date');
+    }
+    const subFields: Partial<Item> =
+      it.type === 'subscription'
+        ? {
+            amount,
+            currency: it.currency || data.settings.currency || 'USD',
+            cycle: it.cycle ?? 'monthly',
+            subStatus: it.subStatus ?? 'active',
+            autoRenew: it.autoRenew ?? true,
+            remindDays: it.remindDays ?? 3,
+            cancelledAt: it.subStatus === 'cancelled' ? (it.cancelledAt ?? Date.now()) : undefined,
+          }
+        : {};
     const clean: Item = {
       ...it,
+      ...subFields,
       title,
       urls: urls.length ? urls : undefined,
       fields: it.fields?.filter((f) => f.label || f.value),
@@ -68,7 +94,8 @@ export function EditItem({ id, presetType, presetFolder, back }: { id: string | 
     update((d) => ({
       ...d,
       items: existing ? d.items.map((i) => (i.id === it.id ? clean : i)) : [...d.items, clean],
-      folders: created ? [...d.folders, created] : d.folders,
+      folders: created ? placeSection(d.folders, created) : d.folders,
+      settings: clean.type === 'subscription' && clean.currency ? { ...d.settings, currency: clean.currency } : d.settings,
     }));
     toast(existing ? 'Saved' : 'Added to vault');
     go(`item?id=${clean.id}`);
@@ -153,7 +180,7 @@ export function EditItem({ id, presetType, presetFolder, back }: { id: string | 
         <div className="card form-card">
           <div className="field">
             <label htmlFor="e-title">Name</label>
-            <input id="e-title" className="input" value={it.title} onChange={(e) => set({ title: e.target.value })} placeholder={it.type === 'login' ? 'e.g. GitHub' : it.type === 'card' ? 'e.g. Visa (personal)' : ''} autoFocus={!existing} />
+            <input id="e-title" className="input" value={it.title} onChange={(e) => set({ title: e.target.value })} placeholder={it.type === 'login' ? 'e.g. GitHub' : it.type === 'subscription' ? 'e.g. Netflix, Microsoft 365' : it.type === 'card' ? 'e.g. Visa (personal)' : ''} autoFocus={!existing} />
           </div>
           {it.type === 'login' && (
             <>
@@ -188,6 +215,102 @@ export function EditItem({ id, presetType, presetFolder, back }: { id: string | 
                 <input id="e-totp" className="input mono" value={it.totp ?? ''} onChange={(e) => set({ totp: e.target.value })} placeholder="JBSW Y3DP EHPK 3PXP or otpauth://…" spellCheck={false} autoComplete="off" />
                 <span className="muted small">When a site offers an authenticator app, choose "can't scan the code?" and paste the key here. PassKey Vault will show the 6-digit codes.</span>
               </div>
+            </>
+          )}
+          {it.type === 'subscription' && (
+            <>
+              {text('plan', 'Plan (optional)', { placeholder: 'e.g. Premium, Business, 5 users' })}
+              <div className="field">
+                <label htmlFor="e-amount">Price</label>
+                <div className="price-row">
+                  <input id="e-amount" className="input num" inputMode="decimal" placeholder="0.00" value={amountText} onChange={(e) => setAmountText(e.target.value)} />
+                  <select className="input" aria-label="Currency" value={it.currency || data.settings.currency || 'USD'} onChange={(e) => set({ currency: e.target.value })}>
+                    {[...new Set([it.currency || data.settings.currency || 'USD', ...CURRENCIES])].map((c) => (
+                      <option key={c} value={c}>
+                        {c}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+              <div className="field">
+                <span className="f-label">Billed</span>
+                <Segmented<Cycle>
+                  label="Billing cycle"
+                  value={it.cycle ?? 'monthly'}
+                  onChange={(cycle) => set({ cycle })}
+                  options={CYCLES.map((c) => ({ value: c.value, label: c.value === 'quarterly' ? '3 months' : c.label }))}
+                />
+              </div>
+              <div className="grid2">
+                <div className="field">
+                  <label htmlFor="e-next">Next renewal</label>
+                  <input id="e-next" className="input" type="date" value={it.nextRenewal ?? ''} onChange={(e) => set({ nextRenewal: e.target.value || undefined })} />
+                </div>
+                <div className="field">
+                  <label htmlFor="e-start">Started (optional)</label>
+                  <input
+                    id="e-start"
+                    className="input"
+                    type="date"
+                    value={it.startDate ?? ''}
+                    onChange={(e) => {
+                      const start = e.target.value || undefined;
+                      // Fill in the next renewal from the start date if it's empty.
+                      const sd = parseDay(start);
+                      set({ startDate: start, ...(sd && !it.nextRenewal ? { nextRenewal: toDay(addCycle(sd, it.cycle ?? 'monthly')) } : {}) });
+                    }}
+                  />
+                </div>
+              </div>
+              <div className="field">
+                <span className="f-label">Status</span>
+                <Segmented<SubStatus>
+                  label="Status"
+                  value={it.subStatus ?? 'active'}
+                  onChange={(subStatus) => set({ subStatus })}
+                  options={[
+                    { value: 'active', label: 'Active' },
+                    { value: 'trial', label: 'Trial' },
+                    { value: 'paused', label: 'Paused' },
+                    { value: 'cancelled', label: 'Cancelled' },
+                  ]}
+                />
+              </div>
+              <div className="card list" style={{ background: 'transparent' }}>
+                <Toggle label="Renews automatically" sub="Turn off if it ends unless you renew it yourself" checked={it.autoRenew ?? true} onChange={(autoRenew) => set({ autoRenew })} />
+                <div className="row">
+                  <label className="row-main" htmlFor="e-remind">
+                    <span className="row-title">Remind me</span>
+                    <span className="row-sub">Shown in your vault before it renews</span>
+                  </label>
+                  <select id="e-remind" className="input select" value={it.remindDays ?? 3} onChange={(e) => set({ remindDays: Number(e.target.value) })}>
+                    <option value={1}>1 day before</option>
+                    <option value={3}>3 days before</option>
+                    <option value={7}>1 week before</option>
+                    <option value={14}>2 weeks before</option>
+                    <option value={0}>Don't remind</option>
+                  </select>
+                </div>
+              </div>
+              <div className="field">
+                <label htmlFor="e-card">Paid with</label>
+                <select id="e-card" className="input" value={it.cardId ?? ''} onChange={(e) => set({ cardId: e.target.value || undefined })}>
+                  <option value="">{cards.length ? 'Not set' : 'No cards in your vault yet'}</option>
+                  {cards.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.title}
+                      {c.cardNumber ? ` (•••• ${c.cardNumber.replace(/\D/g, '').slice(-4)})` : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="field">
+                <label htmlFor="e-surl">Website (to manage or cancel)</label>
+                <input id="e-surl" className="input" inputMode="url" placeholder="netflix.com/account" value={it.urls?.[0] ?? ''} onChange={(e) => set({ urls: [e.target.value, ...(it.urls?.slice(1) ?? [])] })} />
+              </div>
+              {text('username', 'Account email or username')}
+              {pwField()}
             </>
           )}
           {it.type === 'card' && (
@@ -252,7 +375,7 @@ export function EditItem({ id, presetType, presetFolder, back }: { id: string | 
             <textarea id="e-notes" className="input" rows={it.type === 'note' ? 8 : 3} value={it.notes ?? ''} onChange={(e) => set({ notes: e.target.value })} />
           </div>
           <div className="field">
-            <label htmlFor="e-folder">Folder</label>
+            <label htmlFor="e-folder">Section</label>
             <select
               id="e-folder"
               className="input"
@@ -265,16 +388,15 @@ export function EditItem({ id, presetType, presetFolder, back }: { id: string | 
                 }
               }}
             >
-              <option value="">No folder</option>
+              <option value="">No section</option>
               {folders.map((f) => (
                 <option key={f.id} value={f.id}>
-                  {f.name}
-                  {f.archived ? ' (archived)' : ''}
+                  {sectionLabel(f)}
                 </option>
               ))}
-              <option value="__new">+ New folder…</option>
+              <option value="__new">+ New section…</option>
             </select>
-            {newName !== null && <input className="input" aria-label="New folder name" placeholder="Folder name, e.g. Work" value={newName} onChange={(e) => setNewName(e.target.value)} autoFocus />}
+            {newName !== null && <input className="input" aria-label="New section name"  placeholder="Section name, e.g. Clients" value={newName} onChange={(e) => setNewName(e.target.value)} autoFocus />}
           </div>
           <Toggle label="Favorite" checked={!!it.favorite} onChange={(favorite) => set({ favorite })} />
         </div>

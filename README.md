@@ -7,8 +7,9 @@ One React + TypeScript codebase that runs as a website (installable as a PWA) an
 - **Unlock**: master password, or Face ID / fingerprint on phones (password kept in the iOS Keychain / Android Keystore, tied to the current biometrics). Wrong tries slow down after 5 attempts. Optional lock-screen hint.
 - **Auto-lock** when the app is in the background or idle (immediately, 1, 5, 15 or 60 minutes). **Clipboard auto-clear** after copying a password or code.
 - **Item types**: logins (username, password, several websites, 2FA key, extra fields), payment cards, secure notes, Wi-Fi, identities. Favorites, search, A–Z list, recently used.
-- **Folders**: create, rename, colour, reorder (drag the handle, arrow keys, or Move up / down), delete (items are kept). Folders from imports are created automatically.
-- **Archive**: archive a whole folder or a single item. Archived things are hidden from the vault, search and security check, listed on the Archive screen, and restored with one tap.
+- **Sections** (Personal, Banks, Work, Company, Clients…): one-tap suggestions, icon and colour, **sub-sections** one level deep (e.g. Clients → one per client), drag / keyboard / move up-down reordering, **show / hide** (hidden sections leave your lists but search and Security check still include them), archive, delete (items kept). The vault can be viewed **By section** (collapsible groups, remembered) or **A–Z**.
+- **Archive**: archive a whole section or a single item. Archived things are hidden from the vault, search and security check, listed on the Archive screen, and restored with one tap.
+- **Subscriptions**: price, currency, billing cycle (weekly / monthly / 3-monthly / yearly), next renewal (rolls forward automatically), start date, status (active, trial, paused, cancelled), auto-renew, linked payment card, plus the login. A Subscriptions screen with monthly and yearly totals per currency, renewals in the next 30 days, and sorting; a reminder in the vault before each renewal.
 - **Profile**: name, nickname, photo, email, phone, company, job title, date of birth, website, city, country, address (all inside the encrypted vault). Vault summary, and "save my details as an identity item".
 - **Backup**: last backup date and count, save encrypted backup, restore / merge a backup, and a weekly / monthly / 3-monthly reminder shown in the vault.
 - **Two-factor codes (TOTP)**: paste a site's setup key or `otpauth://` link and the 6-digit code shows with a countdown. Tested against the RFC 4226 / 6238 test vectors (SHA-1, SHA-256, SHA-512).
@@ -49,7 +50,8 @@ npm test         # crypto, 2FA codes, generator, strength, CSV import
 - `src/security.ts` – security report and breach check; `src/importer.ts` – CSV import/export
 - `src/platform.ts` – clipboard, Face ID / fingerprint, saving files on phones
 - `src/store.tsx` – app state, encrypted save on every change, auto-lock
-- `src/screens/` – Lock, Vault, ItemDetail, EditItem, Folders (+ Archive), Profile, Generator, Security, Settings, Import
+- `src/screens/` – Lock, Vault, ItemDetail, EditItem, Folders (Sections + Archive), Subscriptions, Profile, Generator, Security, Settings, Import
+- `src/sections.ts` – section order, sub-sections, show / hide; `src/subscriptions.ts` – renewal dates, totals, reminders
 - `src/backup.ts` – saving backups and the reminder; `src/utils.ts` – folders, archive helpers, upgrading older vaults
 - `site/` – landing page, privacy page and screenshots
 

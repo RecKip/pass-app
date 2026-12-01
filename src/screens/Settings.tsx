@@ -107,7 +107,8 @@ export function Settings() {
 
       <Group title="Your data">
         <Link icon="user" label="Profile and backup" sub="Your details, backup status and reminders" to="profile" />
-        <Link icon="folder" label="Folders and archive" sub="Create, reorder and archive folders" to="folders" />
+        <Link icon="layers" label="Sections and archive" sub="Create, reorder, show / hide and archive sections" to="folders" />
+        <Link icon="repeat" label="Subscriptions" sub="What you pay for, totals and renewals" to="subscriptions" />
         <Link icon="upload" label="Import passwords" sub="From LastPass, Chrome, Apple Passwords, Bitwarden, 1Password or a PassKey Vault backup" to="import" />
         <Link icon="download" label="Save encrypted backup" sub="A file that only your master password opens" onClick={backup} />
         <Link icon="note" label="Export as CSV" sub="Unencrypted, for moving to another app" onClick={csv} />

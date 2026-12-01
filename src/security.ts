@@ -18,7 +18,7 @@ export interface Report {
   problems: number;
 }
 
-const withPassword = (d: AppData) => activeItems(d).filter((i) => (i.type === 'login' || i.type === 'wifi') && !!i.password);
+const withPassword = (d: AppData) => activeItems(d).filter((i) => (i.type === 'login' || i.type === 'wifi' || i.type === 'subscription') && !!i.password);
 
 export async function sha1Hex(s: string) {
   const h = new Uint8Array(await crypto.subtle.digest('SHA-1', new TextEncoder().encode(s)));

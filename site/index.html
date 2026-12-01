@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>PassKey Vault — a private password manager for your phone and the web</title>
-  <meta name="description" content="PassKey Vault keeps your passwords, two-factor codes, cards and notes in one vault, encrypted on your device with your master password. Spots weak, reused and breached passwords. Imports from LastPass. Android, iPhone and web. Free." />
+  <meta name="description" content="PassKey Vault keeps your passwords, two-factor codes, subscriptions, cards and notes in one vault, encrypted on your device with your master password. Spots weak, reused and breached passwords. Imports from LastPass. Android, iPhone and web. Free." />
   <meta name="theme-color" content="#0B0F19" />
   <meta property="og:title" content="PassKey Vault — every password, locked down" />
   <meta property="og:description" content="Passwords, 2FA codes, cards and notes in one encrypted vault. Android, iPhone and web." />
@@ -31,6 +31,7 @@
       </a>
       <nav class="top-nav" aria-label="Sections">
         <a href="#features">Features</a>
+        <a href="#subscriptions">Subscriptions</a>
         <a href="#security">Security</a>
         <a href="#lastpass">Switch from LastPass</a>
         <a href="#download">Download</a>
@@ -46,6 +47,7 @@
     </div>
     <div class="mobile-menu" id="mobile-menu" hidden>
       <a href="#features">Features</a>
+      <a href="#subscriptions">Subscriptions</a>
       <a href="#security">Security</a>
       <a href="#lastpass">Switch from LastPass</a>
       <a href="#download">Download</a>
@@ -62,7 +64,7 @@
         <div class="hero-copy">
           <p class="eyebrow">Password manager · Android · iPhone · Web</p>
           <h1>Every password,<br /><span class="accent">locked down.</span></h1>
-          <p class="lede">PassKey Vault keeps your passwords, two-factor codes, cards and notes in one place, encrypted on your device with a master password only you know. It tells you which passwords are weak, reused or leaked, and makes strong new ones in a tap.</p>
+          <p class="lede">PassKey Vault keeps your passwords, two-factor codes, subscriptions, cards and notes in one place, organised into sections like Personal, Banks, Work and Clients, encrypted on your device with a master password only you know. It tells you which passwords are weak, reused or leaked, and makes strong new ones in a tap.</p>
           <div class="hero-actions">
             <a class="btn solid big" href="app/">Open the web app</a>
             <a class="btn light big" href="#download">Download for Android or iPhone</a>
@@ -140,26 +142,41 @@
               <li>Several websites per login, plus your own extra fields</li>
               <li>The last 10 passwords of every login, in case you need an old one</li>
               <li>Tags on each item: Reused, Weak, Breached, 2FA</li>
+              <li>Grouped by section, or A–Z, whichever you prefer</li>
               <li>Auto-locks when you leave the app or stop using it</li>
             </ul>
           </div>
         </article>
 
         <article class="feature flip">
-          <figure class="phone"><img src="img/phone-folders.webp" alt="Folders screen: Work, Shopping, Banking and Family folders in different colours, each with a drag handle to reorder, plus Items without a folder and Archive" width="585" height="1266" loading="lazy" /></figure>
+          <figure class="phone"><img src="img/phone-folders.webp" alt="Sections screen: quick-add suggestions like Banks and Family, then Personal and Clients sections, with Acme Corp, Globex and Kinchen as sub-sections under Clients, each with a show or hide eye button" width="585" height="1266" loading="lazy" /></figure>
           <div class="feature-copy">
-            <h3>Folders, in the order you want</h3>
-            <p>Create folders like Work, Family or Banking, give each a colour, and drag them into the order that suits you. Done with something but not ready to delete it? Archive it. A whole folder or a single item drops out of sight and comes back with one tap.</p>
+            <h3>Sections for every part of your life</h3>
+            <p>Personal, Banks, Work, Company, Clients: add the sections you need with one tap, give each an icon and colour, and put sub-sections inside, like one per client. Your vault then shows everything grouped by section, with headers you can fold away.</p>
             <ul class="ticks">
-              <li>Drag to reorder, or use the arrow keys or Move up / Move down</li>
-              <li>Archived folders and items are hidden from the vault, search and security check</li>
-              <li>Rename, recolour or delete a folder without losing what's in it</li>
-              <li>Folders from LastPass and other apps come across when you import</li>
+              <li>Show or hide any section: hidden ones stay out of your lists but search still finds them</li>
+              <li>Drag to reorder, or use Move up / Move down</li>
+              <li>Switch the vault between By section and A–Z</li>
+              <li>Archive a whole section, or a single item, when you're done with it</li>
             </ul>
           </div>
         </article>
 
-        <article class="feature">
+        <article class="feature" id="subscriptions">
+          <figure class="phone"><img src="img/phone-subscriptions.webp" alt="Subscriptions screen: $69.32 a month in USD and PKR 1,200 a month, then a list of renewals in the next 30 days with calendar dates for Netflix, Salesforce Dev Org, Jazz 4G and ChatGPT" width="585" height="1266" loading="lazy" /></figure>
+          <div class="feature-copy">
+            <h3>Every subscription, and what it costs</h3>
+            <p>Keep Netflix, Microsoft 365, ChatGPT, mobile bundles and work licences next to their logins, with price, billing cycle and renewal date. PassKey Vault adds up what you spend each month and year, and reminds you before anything renews.</p>
+            <ul class="ticks">
+              <li>Monthly and yearly totals, per currency (USD, PKR, EUR and more)</li>
+              <li>Renewals in the next 30 days on a calendar list</li>
+              <li>Link the card that pays for it; mark trials, paused and cancelled</li>
+              <li>A reminder in your vault 1, 3, 7 or 14 days before it renews</li>
+            </ul>
+          </div>
+        </article>
+
+        <article class="feature flip">
           <figure class="phone"><img src="img/phone-profile.webp" alt="Profile screen: photo, name, job title and company, with email, phone, company, city and country listed below" width="585" height="1266" loading="lazy" /></figure>
           <div class="feature-copy">
             <h3>Your profile, and backups that remind you</h3>
@@ -173,7 +190,7 @@
           </div>
         </article>
 
-        <article class="feature flip">
+        <article class="feature">
           <figure class="phone"><img src="img/phone-item.webp" alt="A Salesforce login showing username, a very strong password with coloured digits and symbols, a 6-digit two-factor code with a countdown ring, website and notes" width="585" height="1266" loading="lazy" /></figure>
           <div class="feature-copy">
             <h3>Two-factor codes, built in</h3>
@@ -186,7 +203,7 @@
           </div>
         </article>
 
-        <article class="feature">
+        <article class="feature flip">
           <figure class="phone"><img src="img/phone-generator.webp" alt="Password generator: a 20-character random password, very strong, with length slider and switches for uppercase, lowercase, numbers and symbols" width="585" height="1266" loading="lazy" /></figure>
           <div class="feature-copy">
             <h3>Strong passwords in one tap</h3>
@@ -199,7 +216,7 @@
           </div>
         </article>
 
-        <article class="feature flip">
+        <article class="feature">
           <figure class="phone"><img src="img/phone-security.webp" alt="Security check: score 56 out of 100, 3 reused passwords, 1 weak, and a list of the sites sharing one password with Fix buttons" width="585" height="1266" loading="lazy" /></figure>
           <div class="feature-copy">
             <h3>Know which passwords put you at risk</h3>
@@ -217,7 +234,7 @@
           <dl class="more-list">
             <div><dt>Face ID and fingerprint</dt><dd>Your master password stays in the phone's secure hardware, released only after a scan.</dd></div>
             <div><dt>Payment cards</dt><dd>Number, expiry, CVV and PIN kept hidden until you tap to show them.</dd></div>
-            <div><dt>Archive, don't delete</dt><dd>Put old accounts away without losing them, and bring them back any time.</dd></div>
+            <div><dt>Archive, don't delete</dt><dd>Put old accounts or a finished client's section away without losing them.</dd></div>
             <div><dt>Slows down guessing</dt><dd>After 5 wrong master passwords the lock screen makes you wait, longer each time.</dd></div>
             <div><dt>Dark mode</dt><dd>Follows your device, or choose light or dark yourself.</dd></div>
             <div><dt>Export any time</dt><dd>Your data is yours: export to CSV to move to another app.</dd></div>

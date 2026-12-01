@@ -32,7 +32,7 @@ export function useDark() {
   return dark;
 }
 
-const TYPE_ICON: Record<ItemType, IconName> = { login: 'key', card: 'card', note: 'note', wifi: 'wifi', identity: 'user' };
+const TYPE_ICON: Record<ItemType, IconName> = { login: 'key', subscription: 'repeat', card: 'card', note: 'note', wifi: 'wifi', identity: 'user' };
 export const typeIcon = (t: ItemType) => TYPE_ICON[t];
 
 /** The coloured square shown for each item: its first letter, or an icon for cards, notes, Wi-Fi, identities. */
@@ -43,7 +43,7 @@ export function ItemTile({ item, size = 40 }: { item: Pick<Item, 'title' | 'type
   const r = Math.round(size * 0.3);
   return (
     <span className="tile" style={{ width: size, height: size, borderRadius: r, background: bg, color: fg, fontSize: Math.round(size * 0.42) }} aria-hidden="true">
-      {item.type === 'login' ? letter : item.type === 'card' ? <span style={{ fontSize: Math.round(size * 0.24), fontWeight: 800 }}>{cardBrand(item.cardNumber).slice(0, 4).toUpperCase()}</span> : <Icon name={TYPE_ICON[item.type]} size={Math.round(size * 0.5)} />}
+      {item.type === 'login' || item.type === 'subscription' ? letter : item.type === 'card' ? <span style={{ fontSize: Math.round(size * 0.24), fontWeight: 800 }}>{cardBrand(item.cardNumber).slice(0, 4).toUpperCase()}</span> : <Icon name={TYPE_ICON[item.type]} size={Math.round(size * 0.5)} />}
     </span>
   );
 }

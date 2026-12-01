@@ -147,6 +147,6 @@ export function exportCsv(items: Item[], folders: Folder[] = []): string {
   const esc = (v = '') => (/[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
   const out = [['name', 'url', 'username', 'password', 'totp', 'notes', 'folder'].join(',')];
   for (const i of items)
-    if (i.type === 'login' || i.type === 'wifi') out.push([i.title, i.urls?.[0] ?? '', i.username ?? i.ssid ?? '', i.password ?? '', i.totp ?? '', i.notes ?? '', fname(i)].map(esc).join(','));
+    if (i.type === 'login' || i.type === 'wifi' || i.type === 'subscription') out.push([i.title, i.urls?.[0] ?? '', i.username ?? i.ssid ?? '', i.password ?? '', i.totp ?? '', i.notes ?? '', fname(i)].map(esc).join(','));
   return out.join('\n');
 }

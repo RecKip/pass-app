@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-export type Path = 'vault' | 'item' | 'edit' | 'generator' | 'security' | 'settings' | 'import' | 'profile' | 'folders' | 'archive';
+export type Path = 'vault' | 'item' | 'edit' | 'generator' | 'security' | 'settings' | 'import' | 'profile' | 'folders' | 'archive' | 'subscriptions';
 
 // Normal builds route on the URL hash (#/records), so the Android back button and browser history work.
 // The single-file preview build keeps the route in memory, because its host frame doesn't allow #/paths.

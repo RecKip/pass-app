@@ -148,4 +148,74 @@ ok('vault: encrypt, unlock, wrong password, encrypted backup, change password');
   ok('backup reminder');
 }
 
+{
+  const S = await import('../src/subscriptions');
+  const { normalize, emptyData } = await import('../src/utils');
+  const day = (s: string) => S.parseDay(s)!;
+  // Month ends clamp, and stay on the original day where possible.
+  assert.equal(S.toDay(S.addCycle(day('2026-01-31'), 'monthly')), '2026-02-28');
+  assert.equal(S.toDay(S.addCycle(day('2026-01-31'), 'monthly', 2)), '2026-03-31');
+  assert.equal(S.toDay(S.addCycle(day('2024-02-29'), 'yearly')), '2025-02-28');
+  assert.equal(S.toDay(S.addCycle(day('2026-11-30'), 'quarterly')), '2027-02-28');
+  assert.equal(S.toDay(S.addCycle(day('2026-12-29'), 'weekly')), '2027-01-05');
+  const now = day('2026-12-01').getTime() + 10 * 3600_000;
+  const base = { id: 's', type: 'subscription' as const, title: 'Netflix', createdAt: 1, updatedAt: 1 };
+  // A past renewal date rolls forward to the next one on or after today.
+  assert.equal(S.toDay(S.nextRenewal({ ...base, cycle: 'monthly', nextRenewal: '2026-09-15' }, now)!), '2026-12-15');
+  assert.equal(S.toDay(S.nextRenewal({ ...base, cycle: 'monthly', nextRenewal: '2026-12-01' }, now)!), '2026-12-01');
+  assert.equal(S.daysUntil(day('2026-12-04'), now), 3);
+  // Cancelled ones don't roll forward.
+  assert.equal(S.toDay(S.nextRenewal({ ...base, cycle: 'monthly', nextRenewal: '2026-09-15', subStatus: 'cancelled' }, now)!), '2026-09-15');
+
+  const d = emptyData();
+  d.items = [
+    { ...base, id: 'a', amount: 15.99, currency: 'USD', cycle: 'monthly', nextRenewal: '2026-12-03', remindDays: 3 },
+    { ...base, id: 'b', title: 'Domain', amount: 120, currency: 'USD', cycle: 'yearly', nextRenewal: '2027-06-01' },
+    { ...base, id: 'c', title: 'Jazz', amount: 1200, currency: 'PKR', cycle: 'monthly', nextRenewal: '2026-12-20', remindDays: 0 },
+    { ...base, id: 'd', title: 'Old', amount: 50, currency: 'USD', cycle: 'monthly', subStatus: 'cancelled', nextRenewal: '2026-12-02' },
+    { ...base, id: 'e', title: 'Weekly', amount: 12, currency: 'USD', cycle: 'weekly', nextRenewal: '2026-12-02', archived: true },
+  ];
+  const t = Object.fromEntries(S.totals(d));
+  assert.equal(t.USD.count, 2, 'cancelled and archived are left out');
+  assert.equal(Math.round(t.USD.monthly * 100) / 100, 25.99);
+  assert.equal(Math.round(t.USD.yearly * 100) / 100, 311.88);
+  assert.equal(t.PKR.monthly, 1200);
+  assert.deepEqual(S.upcoming(d, 30, now).map((x) => x.item.id), ['a', 'c']);
+  assert.deepEqual(S.dueReminders(d, now).map((x) => x.item.id), ['a'], 'remindDays 0 never nags');
+  ok('subscriptions: renewal dates, totals per currency, reminders');
+
+  const X = await import('../src/sections');
+  let folders = normalize({ folders: [] }).folders;
+  let r = X.addSection(folders, 'Personal');
+  folders = r[0];
+  r = X.addSection(folders, 'Clients');
+  folders = r[0];
+  const clients = r[1];
+  folders = X.addSection(folders, 'Work')[0];
+  folders = X.addSection(folders, 'Acme', { parentId: clients.id })[0];
+  folders = X.addSection(folders, 'Globex', { parentId: clients.id })[0];
+  const names = (fs: typeof folders) => fs.map((f) => (f.parentId ? '  ' : '') + f.name);
+  assert.deepEqual(names(folders), ['Personal', 'Clients', '  Acme', '  Globex', 'Work']);
+  const ids = (n: string) => folders.find((f) => f.name === n)!.id;
+  // Reordering top-level sections carries their sub-sections along.
+  folders = X.orderTop(folders, [ids('Clients'), ids('Work'), ids('Personal')]);
+  assert.deepEqual(names(folders), ['Clients', '  Acme', '  Globex', 'Work', 'Personal']);
+  folders = X.moveChild(folders, ids('Globex'), -1);
+  assert.deepEqual(names(folders), ['Clients', '  Globex', '  Acme', 'Work', 'Personal']);
+  // Moving a section under a parent.
+  folders = X.placeSection(folders, { ...folders.find((f) => f.name === 'Work')!, parentId: ids('Clients') });
+  assert.deepEqual(names(folders), ['Clients', '  Globex', '  Acme', '  Work', 'Personal']);
+  // Hiding a parent hides its sub-sections; archiving a parent archives its items.
+  const dd = { ...emptyData(), folders: folders.map((f) => (f.name === 'Clients' ? { ...f, hidden: true } : f)) };
+  const item = { id: 'i', type: 'login' as const, title: 'x', folderId: ids('Acme'), createdAt: 1, updatedAt: 1 };
+  assert.equal(X.itemHidden(dd, item), true);
+  const { isArchived } = await import('../src/utils');
+  assert.equal(isArchived({ folders: folders.map((f) => (f.name === 'Clients' ? { ...f, archived: true } : f)) }, item), true);
+  assert.equal(X.sectionPath(dd, dd.folders.find((f) => f.name === 'Acme')), 'Clients › Acme');
+  // A sub-section whose parent was deleted becomes top-level when the vault opens.
+  const orphan = normalize({ folders: [{ id: 'z', name: 'Lost', color: 'blue', parentId: 'gone', createdAt: 1 }] });
+  assert.equal(orphan.folders[0].parentId, undefined);
+  ok('sections: order, sub-sections, move, hide, archive, orphans');
+}
+
 console.log(`\nAll ${n} groups passed.`);

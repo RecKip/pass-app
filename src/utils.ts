@@ -1,5 +1,6 @@
 import type { AppData, Folder, Item, ItemType, Profile } from './types';
 import { DEFAULT_GEN } from './generator';
+import { nextRenewal, priceText } from './subscriptions';
 
 export const uid = () => {
   const b = crypto.getRandomValues(new Uint8Array(10));
@@ -16,7 +17,7 @@ export function emptyData(name = ''): AppData {
     profile: { ...EMPTY_PROFILE, fullName: name },
     backup: { remindDays: 30, count: 0 },
     createdAt: Date.now(),
-    settings: { autoLockMin: 1, clipboardClearSec: 30, theme: 'system', gen: { ...DEFAULT_GEN } },
+    settings: { vaultView: 'sections', currency: 'USD', autoLockMin: 1, clipboardClearSec: 30, theme: 'system', gen: { ...DEFAULT_GEN } },
     genHistory: [],
     breaches: {},
   };
@@ -76,6 +77,9 @@ export function normalize(d: Omit<Partial<AppData>, 'folders'> & { folders?: unk
   }
   const [fs, items] = attachFolders(folders, Array.isArray(d.items) ? d.items : []);
   folders = fs;
+  // Sub-sections only go one level deep, under a section that exists.
+  const tops = new Set(folders.filter((f) => !f.parentId).map((f) => f.id));
+  folders = folders.map((f) => (f.parentId && !tops.has(f.parentId) ? { ...f, parentId: undefined } : f));
   const ids = new Set(folders.map((f) => f.id));
   const settings = { ...e.settings, ...(d.settings ?? {}), gen: { ...e.settings.gen, ...(d.settings?.gen ?? {}) } };
   const profile = { ...EMPTY_PROFILE, ...(d.profile ?? {}) };
@@ -100,7 +104,11 @@ export function normalize(d: Omit<Partial<AppData>, 'folders'> & { folders?: unk
 export const folderOf = (d: Pick<AppData, 'folders'>, i: Pick<Item, 'folderId'>) => (i.folderId ? d.folders.find((f) => f.id === i.folderId) : undefined);
 
 /** Archived items, and everything inside an archived folder, are hidden from the vault and the security check. */
-export const isArchived = (d: Pick<AppData, 'folders'>, i: Item) => !!i.archived || !!folderOf(d, i)?.archived;
+export const isArchived = (d: Pick<AppData, 'folders'>, i: Item) => {
+  if (i.archived) return true;
+  const f = folderOf(d, i);
+  return !!f && (!!f.archived || !!(f.parentId && d.folders.find((p) => p.id === f.parentId)?.archived));
+};
 export const activeItems = (d: Pick<AppData, 'folders' | 'items'>) => d.items.filter((i) => !isArchived(d, i));
 
 export function firstName(p: Profile) {
@@ -113,6 +121,7 @@ export function initials(p: Profile) {
 
 export const TYPE_LABEL: Record<ItemType, string> = {
   login: 'Login',
+  subscription: 'Subscription',
   card: 'Payment card',
   note: 'Secure note',
   wifi: 'Wi-Fi',
@@ -120,6 +129,7 @@ export const TYPE_LABEL: Record<ItemType, string> = {
 };
 export const TYPE_PLURAL: Record<ItemType, string> = {
   login: 'Logins',
+  subscription: 'Subscriptions',
   card: 'Cards',
   note: 'Notes',
   wifi: 'Wi-Fi',
@@ -156,6 +166,12 @@ export function tileColors(seed: string, dark: boolean): [string, string] {
 
 export function subtitle(i: Item) {
   switch (i.type) {
+    case 'subscription': {
+      if (i.subStatus === 'cancelled') return 'Cancelled';
+      if (i.subStatus === 'paused') return 'Paused';
+      const d = nextRenewal(i);
+      return [i.amount != null ? priceText(i) : i.plan || 'Subscription', d ? `renews ${d.toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}` : ''].filter(Boolean).join(' · ');
+    }
     case 'login':
       return i.username || i.urls?.[0] || 'Login';
     case 'card':

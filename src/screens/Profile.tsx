@@ -282,7 +282,7 @@ export function Profile() {
           </a>
           <a className="summary" href={href('folders')}>
             <span className="summary-n">{data.folders.filter((f) => !f.archived).length}</span>
-            <span className="summary-l">folders</span>
+            <span className="summary-l">sections</span>
           </a>
           <a className="summary" href={href('archive')}>
             <span className="summary-n">{archived}</span>

@@ -1,4 +1,7 @@
-export type ItemType = 'login' | 'card' | 'note' | 'wifi' | 'identity';
+export type ItemType = 'login' | 'card' | 'note' | 'wifi' | 'identity' | 'subscription';
+
+export type Cycle = 'weekly' | 'monthly' | 'quarterly' | 'yearly';
+export type SubStatus = 'active' | 'trial' | 'paused' | 'cancelled';
 
 export interface HistoryEntry {
   password: string;
@@ -34,6 +37,18 @@ export interface Item {
   expiry?: string; // MM/YY
   cvv?: string;
   cardPin?: string;
+  // subscription (also uses username / password / urls for its login)
+  plan?: string;
+  amount?: number;
+  currency?: string; // ISO code, e.g. USD, PKR
+  cycle?: Cycle;
+  nextRenewal?: string; // yyyy-mm-dd; rolls forward automatically
+  startDate?: string; // yyyy-mm-dd
+  subStatus?: SubStatus;
+  autoRenew?: boolean;
+  remindDays?: number; // days before renewal to show a reminder; 0 = none
+  cardId?: string; // the payment card item that pays for it
+  cancelledAt?: number;
   // wifi
   ssid?: string;
   wifiSecurity?: string;
@@ -50,10 +65,15 @@ export interface Item {
   passwordChangedAt?: number;
 }
 
+/** Shown in the app as a "section" (Personal, Banks, Work, Clients…). */
 export interface Folder {
   id: string;
   name: string;
   color: string; // one of FOLDER_COLORS
+  icon?: string; // one of SECTION_ICONS
+  parentId?: string; // set for a sub-section (one level deep)
+  hidden?: boolean; // left out of browsing, still found by search and checked by Security
+  collapsed?: boolean; // remembered open / closed state in the vault
   archived?: boolean;
   archivedAt?: number;
   createdAt: number;
@@ -96,6 +116,8 @@ export interface GenOptions {
 }
 
 export interface Settings {
+  vaultView: 'sections' | 'az';
+  currency: string; // default for new subscriptions
   /** Old versions kept the name here; it now lives in profile.fullName. */
   name?: string;
   autoLockMin: number; // minutes away (in background / idle) before locking; 0 = right away

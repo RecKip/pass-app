@@ -2,16 +2,20 @@ import { useCallback, useMemo, useState } from 'react';
 import { Icon, type IconName } from './icons';
 import { StoreProvider, useStore } from './store';
 import { href, useRoute, type Path } from './router';
-import type { AppData, ItemType } from './types';
+import type { AppData, Folder, ItemType } from './types';
 import type { Session } from './vault';
 import { Lock, Logo } from './screens/Lock';
 import { ConfirmHost } from './confirm';
 import { ToastHost } from './toast';
 import { normalize } from './utils';
-import { useDark, useWide } from './ui';
-import { activeItems, folderColor } from './utils';
+import { useWide } from './ui';
+import { activeItems } from './utils';
 import { Folders, Archive } from './screens/Folders';
 import { Avatar, Profile } from './screens/Profile';
+import { Subscriptions } from './screens/Subscriptions';
+import { SectionBadge } from './screens/Folders';
+import { childrenOf, itemHidden, topSections } from './sections';
+import { subscriptions } from './subscriptions';
 import { filterLabel, Vault, type Filter } from './screens/Vault';
 import { ItemDetail } from './screens/ItemDetail';
 import { EditItem } from './screens/EditItem';
@@ -45,7 +49,7 @@ export default function App() {
 
 const TABS: { path: Path; label: string; icon: IconName }[] = [
   { path: 'vault', label: 'Vault', icon: 'vault' },
-  { path: 'folders', label: 'Folders', icon: 'folder' },
+  { path: 'folders', label: 'Sections', icon: 'layers' },
   { path: 'generator', label: 'Generator', icon: 'dice' },
   { path: 'security', label: 'Security', icon: 'shield' },
   { path: 'profile', label: 'Profile', icon: 'user' },
@@ -59,7 +63,15 @@ function Shell() {
   let screen;
   switch (path) {
     case 'item':
-      screen = wide ? <Vault filter={filter} selected={params.get('id')} /> : <ItemDetail key={params.get('id')} id={params.get('id') ?? ''} back={filter === 'all' ? 'vault' : `vault?f=${filter}`} />;
+      screen =
+        wide && !params.get('back') ? (
+          <Vault filter={filter} selected={params.get('id')} />
+        ) : (
+          <ItemDetail key={params.get('id')} id={params.get('id') ?? ''} back={params.get('back') || (filter === 'all' ? 'vault' : `vault?f=${filter}`)} />
+        );
+      break;
+    case 'subscriptions':
+      screen = <Subscriptions />;
       break;
     case 'edit':
       screen = <EditItem key={(params.get('id') ?? '') + (params.get('type') ?? '')} id={params.get('id')} presetType={params.get('type') as ItemType | null} presetFolder={params.get('folder')} back={params.get('back')} />;
@@ -90,7 +102,7 @@ function Shell() {
   }
   const inFolder = filter.startsWith('folder:');
   const active: Path =
-    path === 'item' || path === 'edit' ? (inFolder ? 'folders' : 'vault') : path === 'vault' && inFolder ? 'folders' : path === 'archive' ? 'folders' : path === 'import' || path === 'settings' ? 'profile' : path;
+    path === 'item' || path === 'edit' ? (inFolder ? 'folders' : 'vault') : path === 'vault' && inFolder ? 'folders' : path === 'archive' ? 'folders' : path === 'subscriptions' ? 'vault' : path === 'import' || path === 'settings' ? 'profile' : path;
   const sideActive: Path = path === 'item' || path === 'edit' ? 'vault' : path;
   const showTabs = wide || path !== 'edit';
 
@@ -114,25 +126,39 @@ function Shell() {
 
 function Sidebar({ active, filter }: { active: Path; filter: Filter | null }) {
   const { data, lock } = useStore();
-  const dark = useDark();
   const counts = useMemo(() => {
     const items = activeItems(data);
-    const c: Record<string, number> = { all: items.length, fav: items.filter((i) => i.favorite).length };
+    const c: Record<string, number> = { all: 0, fav: 0 };
     for (const i of items) {
-      c[i.type] = (c[i.type] ?? 0) + 1;
       if (i.folderId) c['folder:' + i.folderId] = (c['folder:' + i.folderId] ?? 0) + 1;
+      if (itemHidden(data, i)) continue; // hidden sections don't count towards the browse lists
+      c.all++;
+      if (i.favorite) c.fav++;
+      c[i.type] = (c[i.type] ?? 0) + 1;
     }
     return c;
   }, [data]);
   const problems = useMemo(() => report(data).problems, [data]);
-  const folders = data.folders.filter((x) => !x.archived);
+  const tops = topSections(data).filter((x) => !x.hidden);
+  const hiddenCount = data.folders.filter((x) => x.hidden && !x.archived).length;
   const archived = data.items.filter((i) => i.archived).length + data.folders.filter((x) => x.archived).length;
-  const f = (x: Filter, dot?: string) => (
+  const subs = subscriptions(data);
+  const sec = (x: Folder, sub = false) => {
+    const key = `folder:${x.id}` as Filter;
+    const n = (counts[key] ?? 0) + (sub ? 0 : childrenOf(data, x.id).reduce((m, k) => m + (counts[`folder:${k.id}`] ?? 0), 0));
+    return (
+      <a key={x.id} className={`side-item ${sub ? 'sub' : ''} ${filter === key ? 'on' : ''}`} href={href(`vault?f=${encodeURIComponent(key)}`)}>
+        <span className="side-name">
+          <SectionBadge f={x} size={sub ? 20 : 24} />
+          {x.name}
+        </span>
+        <span className="side-count">{n}</span>
+      </a>
+    );
+  };
+  const f = (x: Filter) => (
     <a key={x} className={`side-item ${filter === x ? 'on' : ''}`} href={href(x === 'all' ? 'vault' : `vault?f=${encodeURIComponent(x)}`)}>
-      <span className="side-name">
-        {dot && <span className="folder-dot" style={{ background: dot }} aria-hidden="true" />}
-        {filterLabel(x, data.folders)}
-      </span>
+      <span className="side-name">{filterLabel(x, data.folders)}</span>
       <span className="side-count">{counts[x] ?? 0}</span>
     </a>
   );
@@ -147,16 +173,29 @@ function Sidebar({ active, filter }: { active: Path; filter: Filter | null }) {
       </a>
       {f('all')}
       {(['fav', 'login', 'card', 'note', 'wifi', 'identity'] as Filter[]).filter((x) => counts[x]).map((x) => f(x))}
+      <a className={`side-item ${active === 'subscriptions' ? 'on' : ''}`} href={href('subscriptions')}>
+        <span className="side-name">
+          <Icon name="repeat" size={16} /> Subscriptions
+        </span>
+        <span className="side-count">{subs.length || ''}</span>
+      </a>
       <div className="side-label-row">
-        <span className="side-label">Folders</span>
+        <span className="side-label">Sections</span>
         <a className={`side-manage ${active === 'folders' ? 'on' : ''}`} href={href('folders')}>
           Manage
         </a>
       </div>
-      {folders.map((x) => f(`folder:${x.id}`, folderColor(x.color, dark)))}
-      {folders.length === 0 && (
+      {tops.map((x) => [sec(x), ...childrenOf(data, x.id).filter((k) => !k.hidden).map((k) => sec(k, true))])}
+      {tops.length === 0 && (
         <a className="side-item muted" href={href('folders')}>
-          <span>+ Create a folder</span>
+          <span>+ Add sections</span>
+        </a>
+      )}
+      {hiddenCount > 0 && (
+        <a className="side-item muted" href={href('folders')}>
+          <span className="side-name">
+            <Icon name="eyeOff" size={16} /> {hiddenCount} hidden
+          </span>
         </a>
       )}
       <a className={`side-item ${active === 'archive' ? 'on' : ''}`} href={href('archive')}>
