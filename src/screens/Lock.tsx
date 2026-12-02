@@ -7,12 +7,15 @@ import { ask } from '../confirm';
 import { emptyData } from '../utils';
 import { estimate } from '../strength';
 import { StrengthBar } from '../ui';
+import { fetchAccountData, restoreFromAccount, signOut, useSync } from '../cloud/sync';
+import { friendly, type Remote } from '../cloud/backend';
+import { AuthSheet } from './Cloud';
 
 export function Lock({ onOpen }: { onOpen: (s: Session, d: AppData) => void }) {
   const [mode, setMode] = useState<'unlock' | 'welcome' | 'setup'>(hasVault() ? 'unlock' : 'welcome');
   if (mode === 'unlock') return <Unlock onOpen={onOpen} onReset={() => setMode('welcome')} />;
   if (mode === 'setup') return <Setup onOpen={onOpen} onBack={() => setMode('welcome')} />;
-  return <Welcome onCreate={() => setMode('setup')} onRestored={() => setMode('unlock')} />;
+  return <Welcome onOpen={onOpen} onCreate={() => setMode('setup')} onRestored={() => setMode('unlock')} />;
 }
 
 export function Logo({ size = 96 }: { size?: number }) {
@@ -27,8 +30,33 @@ export function Logo({ size = 96 }: { size?: number }) {
   );
 }
 
-function Welcome({ onCreate, onRestored }: { onCreate: () => void; onRestored: () => void }) {
+function Welcome({ onOpen, onCreate, onRestored }: { onOpen: (s: Session, d: AppData) => void; onCreate: () => void; onRestored: () => void }) {
   const [error, setError] = useState('');
+  const sync = useSync();
+  const [authOpen, setAuthOpen] = useState(false);
+  const [remote, setRemote] = useState<Remote | null>(null);
+  const [checking, setChecking] = useState(false);
+  const [checked, setChecked] = useState(false);
+
+  // Signed in (now or from before): look for a vault in the account.
+  const lookUp = useCallback(async () => {
+    setChecking(true);
+    setError('');
+    try {
+      const r = await fetchAccountData();
+      if (r) setRemote(r);
+    } catch (e) {
+      setError(friendly(e));
+    }
+    setChecking(false);
+    setChecked(true);
+  }, []);
+  useEffect(() => {
+    if (sync.user && !checked && !checking) lookUp();
+  }, [sync.user, checked, checking, lookUp]);
+
+  if (remote && sync.user) return <RestoreFromAccount remote={remote} email={sync.user.email ?? ''} onOpen={onOpen} onCancel={() => setRemote(null)} />;
+
   const restore = async () => {
     setError('');
     const f = await pickFile('.json,application/json');
@@ -66,9 +94,41 @@ function Welcome({ onCreate, onRestored }: { onCreate: () => void; onRestored: (
         </li>
       </ul>
       <div className="lock-actions">
+        {sync.user ? (
+          <div className="banner info" style={{ alignItems: 'center' }}>
+            <span className="banner-icon">
+              <Icon name="user" size={20} />
+            </span>
+            <span className="row-main">
+              <span className="row-sub" style={{ whiteSpace: 'normal', color: 'var(--ink)' }}>
+                {checking ? (
+                  'Looking for your vault…'
+                ) : (
+                  <>
+                    Signed in as <strong>{sync.user.email}</strong>. No vault in this account yet: create one below and it will sync.
+                  </>
+                )}
+              </span>
+            </span>
+            <button
+              className="link-btn"
+              onClick={() => {
+                setChecked(false);
+                signOut();
+              }}
+            >
+              Switch
+            </button>
+          </div>
+        ) : null}
         <button className="btn primary" onClick={onCreate}>
           Create my vault
         </button>
+        {!sync.user && (
+          <button className="btn secondary" onClick={() => setAuthOpen(true)}>
+            <Icon name="user" size={18} /> Sign in to sync or restore
+          </button>
+        )}
         <button className="btn ghost" onClick={restore}>
           Restore from a backup file
         </button>
@@ -78,6 +138,74 @@ function Welcome({ onCreate, onRestored }: { onCreate: () => void; onRestored: (
           </span>
         )}
       </div>
+      {authOpen && <AuthSheet onClose={() => setAuthOpen(false)} onDone={() => setChecked(false)} />}
+    </main>
+  );
+}
+
+/** A fresh device signed in to an account that already has a vault: open it with the master password. */
+function RestoreFromAccount({ remote, email, onOpen, onCancel }: { remote: Remote; email: string; onOpen: (s: Session, d: AppData) => void; onCancel: () => void }) {
+  const [pass, setPass] = useState('');
+  const [show, setShow] = useState(false);
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  return (
+    <main className="lock">
+      <div className="lock-top">
+        <Logo />
+        <h1 className="lock-title">Your vault is ready</h1>
+        <p className="lock-sub">
+          Signed in as <strong>{email}</strong>. Enter your master password to open your vault on this device.
+        </p>
+      </div>
+      <form
+        className="stack"
+        style={{ width: '100%', marginTop: 'auto' }}
+        onSubmit={async (e) => {
+          e.preventDefault();
+          if (!pass) return;
+          setBusy(true);
+          setError('');
+          try {
+            const { session, data } = await restoreFromAccount(remote, pass);
+            noteGoodUnlock();
+            onOpen(session, data);
+          } catch (err) {
+            setError((err as Error).message === 'Wrong password' ? 'Wrong master password, try again' : friendly(err));
+            setPass('');
+            setBusy(false);
+          }
+        }}
+      >
+        <div className="field">
+          <label htmlFor="r-pass">Master password</label>
+          <div className="input-wrap">
+            <input id="r-pass" className="input" type={show ? 'text' : 'password'} value={pass} onChange={(e) => setPass(e.target.value)} autoFocus autoComplete="current-password" />
+            <button type="button" className="btn-icon in" onClick={() => setShow(!show)} aria-label={show ? 'Hide password' : 'Show password'}>
+              <Icon name={show ? 'eyeOff' : 'eye'} size={18} />
+            </button>
+          </div>
+        </div>
+        {error && (
+          <span className="error" role="alert">
+            {error}
+          </span>
+        )}
+        <button className="btn primary" disabled={busy || !pass}>
+          {busy ? 'Opening…' : 'Open my vault'}
+        </button>
+        <button
+          type="button"
+          className="link-btn"
+          style={{ alignSelf: 'center' }}
+          onClick={async () => {
+            await signOut();
+            onCancel();
+          }}
+        >
+          Use a different account
+        </button>
+      </form>
     </main>
   );
 }

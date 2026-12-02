@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import type { AppData } from './types';
 import { writeVault, type Session } from './vault';
 import { applyTheme } from './theme';
+import { afterSave, attach, detach } from './cloud/sync';
+import { normalize } from './utils';
 
 interface Store {
   data: AppData;
@@ -25,8 +27,29 @@ export function StoreProvider(props: { initial: AppData; session: Session; onLoc
       first.current = false;
       return;
     }
-    saving.current = saving.current.then(() => writeVault(session, data)).catch((e) => console.error('Save failed', e));
+    saving.current = saving.current
+      .then(() => writeVault(session, data))
+      .then(() => afterSave(data))
+      .catch((e) => console.error('Save failed', e));
   }, [data, session]);
+
+  // Cloud sync gets live access to the current data and key.
+  const dataRef = useRef(data);
+  dataRef.current = data;
+  const sessionRef = useRef(session);
+  sessionRef.current = session;
+  useEffect(() => {
+    attach({
+      getData: () => dataRef.current,
+      getSession: () => sessionRef.current,
+      apply: (d) => setData(normalize(d)),
+      setSession: (s) => {
+        sessionRef.current = s;
+        setSession(s);
+      },
+    });
+    return () => detach();
+  }, []);
 
   const theme = data.settings.theme;
   useEffect(() => applyTheme(theme), [theme]);

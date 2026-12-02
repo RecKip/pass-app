@@ -10,6 +10,7 @@ import { report } from '../security';
 import { byId, childrenOf, itemHidden, sectionHidden, sectionPath, topSections, withChildren } from '../sections';
 import { SectionBadge } from './Folders';
 import { SubsCard } from './Subscriptions';
+import { SyncBanner } from './Cloud';
 import { ItemDetail } from './ItemDetail';
 
 export type Filter = 'all' | 'fav' | 'none' | ItemType | `folder:${string}`;
@@ -251,6 +252,7 @@ export function Vault({ filter, selected }: { filter: Filter; selected?: string 
             ))}
         </div>
       )}
+      <SyncBanner />
       {filter === 'all' && !q && (
         <>
           {problems > 0 && (

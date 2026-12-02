@@ -22,10 +22,51 @@ One React + TypeScript codebase that runs as a website (installable as a PWA) an
 - Android hides the app from screenshots and the recent-apps preview (FLAG_SECURE). The website ships a strict Content Security Policy.
 
 ## Not in this version yet
-- **Sync between devices**: each device has its own vault today. Move items with a backup file. Next step: end-to-end encrypted sync (Ledgerly's Firebase approach, which only ever uploads the encrypted blob).
 - **Autofill** in other apps and browsers (Android Autofill service, iOS AutoFill credential provider extension, browser extension). These need native code and are the next big piece.
 - **Storing passkeys** (the passwordless sign-in): needs the same native credential-provider work as autofill.
 - **Sharing** items with other people.
+
+## Firebase (same setup as Ledgerly)
+
+PassKey Vault uses the **same Firebase project as Ledgerly (`ledgerly-f2170`)**, so one account works across the apps, but it keeps its own data:
+
+| What | Where |
+|---|---|
+| Sign-in (email/password, Google) | Firebase Authentication, shared with Ledgerly |
+| Encrypted vault for sync | Firestore `passkeyvault/{uid}` + `passkeyvault/{uid}/chunks/{n}` (Ledgerly uses `users/{uid}`) |
+| Google Drive backups | the Drive app folder, files named `passkeyvault-backup-*` (Ledgerly only touches `ledgerly-backup-*`) |
+| Website contact form | Firestore `passkeyvault_feedback` (Ledgerly uses `feedback`) |
+
+The vault is encrypted on the device with the master password before upload; the account alone can't open it. Sync merges item by item (`src/cloud/merge.ts`), and if another device changed the master password, this device asks for it once.
+
+### One-time setup in the Firebase console
+1. **Firestore rules**: add this inside `match /databases/{database}/documents { … }` next to Ledgerly's rules:
+```
+// PassKey Vault: each user reads and writes only their own encrypted vault.
+match /passkeyvault/{uid} {
+  allow read, write: if request.auth != null && request.auth.uid == uid;
+  match /chunks/{chunk} {
+    allow read, write: if request.auth != null && request.auth.uid == uid;
+  }
+}
+// PassKey Vault website contact form: anyone can send, nobody can read from outside the console.
+match /passkeyvault_feedback/{id} {
+  allow create: if request.resource.data.keys().hasOnly(['kind', 'name', 'email', 'message', 'source', 'createdAt'])
+    && request.resource.data.kind in ['feedback', 'idea', 'problem', 'question']
+    && request.resource.data.message is string
+    && request.resource.data.message.size() > 0 && request.resource.data.message.size() <= 2000
+    && request.resource.data.name is string && request.resource.data.name.size() <= 100
+    && request.resource.data.email is string && request.resource.data.email.size() <= 200
+    && request.resource.data.source == 'website'
+    && request.resource.data.createdAt is timestamp;
+  allow read, update, delete: if false;
+}
+```
+2. **Android app** (for Google sign-in on the phone): Project settings → Add app → Android, package `com.passkeyvault.app`, SHA-1 `B9:E1:C0:75:D8:CC:59:DE:50:37:9A:AA:F5:83:49:B3:81:3B:A5:CA` (the committed test key). Download `google-services.json` into `android/app/`. Email sign-in works without this step.
+3. **Web**: nothing to do: `fahadrazacc.github.io` is already an authorized domain for Ledgerly.
+4. **iPhone**: like Ledgerly, the Firebase sign-in plugin is added on iOS once `GoogleService-Info.plist` is in place; email sign-in works in the meantime.
+
+Read contact form messages in Firestore Database → `passkeyvault_feedback`.
 
 ## Run locally
 ```bash
@@ -49,6 +90,7 @@ npm test         # crypto, 2FA codes, generator, strength, CSV import
 - `src/totp.ts` – two-factor codes; `src/generator.ts` – generator; `src/strength.ts` – strength estimate
 - `src/security.ts` – security report and breach check; `src/importer.ts` – CSV import/export
 - `src/platform.ts` – clipboard, Face ID / fingerprint, saving files on phones
+- `src/cloud/` – Firebase sign-in, encrypted sync, merge, Google Drive backups (ported from Ledgerly)
 - `src/store.tsx` – app state, encrypted save on every change, auto-lock
 - `src/screens/` – Lock, Vault, ItemDetail, EditItem, Folders (Sections + Archive), Subscriptions, Profile, Generator, Security, Settings, Import
 - `src/sections.ts` – section order, sub-sections, show / hide; `src/subscriptions.ts` – renewal dates, totals, reminders

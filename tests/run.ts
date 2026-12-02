@@ -218,4 +218,37 @@ ok('vault: encrypt, unlock, wrong password, encrypted backup, change password');
   ok('sections: order, sub-sections, move, hide, archive, orphans');
 }
 
+{
+  const { merge, baseOf } = await import('../src/cloud/merge');
+  const { emptyData, newFolder } = await import('../src/utils');
+  const it = (id: string, title: string, extra = {}) => ({ id, type: 'login' as const, title, createdAt: 1, updatedAt: 1, ...extra });
+  const base = emptyData('Fahad');
+  const fa = newFolder('Personal', []);
+  const fb = newFolder('Clients', [fa]);
+  base.items = [it('1', 'GitHub'), it('2', 'Amazon'), it('3', 'Old')];
+  base.folders = [fa, fb];
+  const b = baseOf(base);
+  // Device A edits GitHub, deletes Old, reorders sections. Device B adds Netflix and edits Amazon.
+  const A = { ...base, items: [it('1', 'GitHub (work)'), it('2', 'Amazon')], folders: [fb, fa] };
+  const B = { ...base, items: [it('1', 'GitHub'), it('2', 'Amazon', { username: 'me' }), it('3', 'Old'), it('4', 'Netflix')], profile: { ...base.profile, email: 'f@x.com' } };
+  const m = merge(A, B, b, true);
+  assert.deepEqual(m.items.map((i) => i.title).sort(), ['Amazon', 'GitHub (work)', 'Netflix']);
+  assert.equal(m.items.find((i) => i.id === '2')!.username, 'me');
+  assert.deepEqual(m.folders.map((f) => f.name), ['Clients', 'Personal'], 'the side that reordered wins');
+  assert.equal(m.profile.email, 'f@x.com', 'profile edit from the other device');
+  // Same item changed on both sides: preferRemote decides.
+  const A2 = { ...base, items: [it('1', 'GitHub A'), it('2', 'Amazon'), it('3', 'Old')] };
+  const B2 = { ...base, items: [it('1', 'GitHub B'), it('2', 'Amazon'), it('3', 'Old')] };
+  assert.equal(merge(A2, B2, b, true).items[0].title, 'GitHub B');
+  assert.equal(merge(A2, B2, b, false).items[0].title, 'GitHub A');
+  // First join (no base): everything from both sides is kept.
+  const fresh = { ...emptyData(), items: [it('9', 'Phone only')] };
+  assert.deepEqual(merge(fresh, base, undefined, true).items.map((i) => i.id).sort(), ['1', '2', '3', '9']);
+  // Edited on one side, deleted on the other: the edit survives.
+  const A3 = { ...base, items: [it('1', 'GitHub'), it('2', 'Amazon')] };
+  const B3 = { ...base, items: [it('1', 'GitHub'), it('2', 'Amazon'), it('3', 'Old, edited')] };
+  assert.ok(merge(A3, B3, b, false).items.some((i) => i.title === 'Old, edited'));
+  ok('sync merge: edits, deletes, adds, section order, profile, conflicts');
+}
+
 console.log(`\nAll ${n} groups passed.`);

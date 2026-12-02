@@ -11,6 +11,7 @@ import { BioName, bioName, biometricAvailable, biometricEnabled, disableBiometri
 import { estimate } from '../strength';
 import { StrengthBar } from '../ui';
 import { exportCsv } from '../importer';
+import { afterPasscodeChange, beforePasscodeChange, signOut, syncState } from '../cloud/sync';
 
 export function Settings() {
   const { data, update, session, setSession, lock } = useStore();
@@ -52,6 +53,7 @@ export function Settings() {
     if (!(await ask('Erase the vault on this device? Every item is deleted. Save a backup first if you might need them.', { ok: 'Erase everything', verify: true }))) return;
     wipeVault();
     await disableBiometric();
+    if (syncState().user) await signOut().catch(() => undefined);
     lock();
   };
 
@@ -225,10 +227,13 @@ function ChangePassword({ onClose, onDone, data }: { onClose: () => void; onDone
           if (pass !== pass2) return setError("The new passwords don't match");
           if (hint && pass.toLowerCase().includes(hint.toLowerCase())) return setError("The hint can't contain the password");
           setBusy(true);
+          await beforePasscodeChange();
           const s = await changePassword(pass, data);
           setMeta({ hint: hint.trim() || undefined });
           setBusy(false);
           onDone(s, pass);
+          // Other devices will ask for the new master password once.
+          setTimeout(() => afterPasscodeChange(), 50);
         }}
       >
         <div className="field">

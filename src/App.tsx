@@ -1,4 +1,5 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { initCloud } from './cloud/sync';
 import { Icon, type IconName } from './icons';
 import { StoreProvider, useStore } from './store';
 import { href, useRoute, type Path } from './router';
@@ -28,6 +29,10 @@ import { report } from './security';
 export default function App() {
   const [open, setOpen] = useState<{ session: Session; data: AppData } | null>(null);
   const onOpen = useCallback((session: Session, data: AppData) => setOpen({ session, data: normalize(data) }), []);
+  // Reconnect to the account if this device signed in before.
+  useEffect(() => {
+    initCloud().catch(() => undefined);
+  }, []);
   const onLock = useCallback(() => {
     setOpen(null);
     location.hash = '';

@@ -9,6 +9,7 @@ import { report } from '../security';
 import { backupState, saveBackup } from '../backup';
 import { toast } from '../toast';
 import { Group, Link } from './Settings';
+import { CloudSection, DriveRows } from './Cloud';
 
 /** Shrinks a chosen photo to a 256px square JPEG so it fits comfortably inside the encrypted vault. */
 async function toAvatar(file: File): Promise<string> {
@@ -231,6 +232,8 @@ export function Profile() {
         </section>
       )}
 
+      <CloudSection />
+
       <section className="section" id="backup">
         <h2 className="label">Backup</h2>
         <div className={`card backup-card ${bstate}`}>
@@ -253,8 +256,9 @@ export function Profile() {
             <Icon name="download" size={18} /> {busy ? 'Saving…' : 'Save encrypted backup'}
           </button>
           <a className="btn secondary" href={href('import')}>
-            <Icon name="upload" size={18} /> Restore from a backup
+            <Icon name="upload" size={18} /> Restore from a backup file
           </a>
+          <DriveRows />
           <div className="row backup-remind">
             <span className="row-main">
               <span className="row-title">Remind me to back up</span>

@@ -123,6 +123,44 @@ export async function writeVault(session: Session, data: AppData) {
   setItem(VAULT_KEY, await seal(session, data));
 }
 
+// ---------- cloud sync helpers (same shape as Ledgerly) ----------
+
+/** Encrypts data with the open session, for upload. */
+export const sealWith = (session: Session, data: AppData) => seal(session, data);
+
+/** Opens a blob with the current key; null if it was locked with a different master password. */
+export async function openWithSession(session: Session, blobText: string): Promise<AppData | null> {
+  const blob = JSON.parse(blobText) as VaultBlob;
+  if (blob.salt !== toB64(session.salt)) return null;
+  try {
+    const plain = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(blob.iv) }, session.key, fromB64(blob.data));
+    return JSON.parse(dec.decode(plain)) as AppData;
+  } catch {
+    return null;
+  }
+}
+
+/** Opens a blob with a master password. Throws "Wrong password" if it doesn't match. */
+export const openBlob = (blobText: string, pass: string) => unseal(blobText, pass);
+
+/** Makes a session (e.g. the account's) this device's own: rewrites the local vault with it. */
+export async function adoptSession(session: Session, data: AppData) {
+  await writeVault(session, data);
+  setMeta({ failed: 0, lockedUntil: undefined });
+}
+
+/** A stable random id for this device (not secret). */
+export function deviceId() {
+  let id = getItem('passkeyvault.device');
+  if (!id) {
+    id = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    setItem('passkeyvault.device', id);
+  }
+  return id;
+}
+
+export const store = { get: getItem, set: setItem, remove: removeItem };
+
 export async function createVault(pass: string, data: AppData): Promise<Session> {
   const salt = crypto.getRandomValues(new Uint8Array(16));
   const session: Session = { key: await deriveKey(pass, salt), salt, iter: ITERATIONS };
@@ -181,6 +219,7 @@ export function installBackup(text: string) {
 export function wipeVault() {
   removeItem(VAULT_KEY);
   removeItem(META_KEY);
+  removeItem('passkeyvault.sync.v1');
 }
 
 // ---------- brute-force slow-down on this device ----------
