@@ -69,11 +69,11 @@
   tick();
   setInterval(tick, 1000);
 
-  // Contact form: saved to PassKey Vault's own Firestore collection (create-only), same setup as Ledgerly.
+  // Contact form: saved to the feedback collection in PassKey Vault's own Firebase project (create-only).
   const form = document.getElementById('contact-form');
   const status = form && form.querySelector('.form-status');
   const ENDPOINT =
-    'https://firestore.googleapis.com/v1/projects/ledgerly-f2170/databases/(default)/documents/passkeyvault_feedback?key=AIzaSyDBpxfpda1K1t5fxB1y5S0a67LjSRuMr10';
+    'https://firestore.googleapis.com/v1/projects/passkey-vault-dc071/databases/(default)/documents/feedback?key=AIzaSyDtSswfqW8FgCIHCnDmIQRb48-oU6ZCidI';
   const say = (text, kind) => {
     status.textContent = text;
     status.dataset.kind = kind || '';

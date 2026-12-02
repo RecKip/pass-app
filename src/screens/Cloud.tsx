@@ -64,7 +64,7 @@ export function AuthSheet({ onClose, onDone, startWith = 'signin' }: { onClose: 
   return (
     <Sheet title={mode === 'signup' ? 'Create your account' : 'Sign in'} onClose={onClose}>
       <p className="muted small" style={{ margin: 0, lineHeight: 1.5 }}>
-        Use the same account on your phone and in the browser to keep your vault in sync. It's encrypted with your master password before it's uploaded, so the account alone can't open it. If you use Ledgerly, the same account works here.
+        Use the same account on your phone and in the browser to keep your vault in sync. It's encrypted with your master password before it's uploaded, so the account alone can't open it.
       </p>
       <button
         className="btn secondary"

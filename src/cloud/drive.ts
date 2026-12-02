@@ -1,5 +1,5 @@
 // Backups to the user's Google Drive, in the hidden app folder (only this Firebase project's apps can see it).
-// Ledgerly shares that folder, so PassKey Vault only ever lists and tidies files named passkeyvault-backup-*.
+// PassKey Vault only ever lists and tidies files named passkeyvault-backup-*.
 import { getBackend } from './backend';
 import { exportBackup } from '../vault';
 
@@ -44,7 +44,7 @@ export async function backupToDrive(): Promise<DriveFile> {
   const body = `--${boundary}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify(meta)}\r\n--${boundary}\r\nContent-Type: application/json\r\n\r\n${text}\r\n--${boundary}--`;
   const r = await api(`/upload/drive/v3/files?uploadType=multipart&fields=id,name,createdTime,size`, { method: 'POST', headers: { 'Content-Type': `multipart/related; boundary=${boundary}` }, body });
   const file = (await r.json()) as DriveFile;
-  // keep the newest few of ours (never touches Ledgerly's backups)
+  // keep the newest few of ours
   const all = await listDriveBackups();
   await Promise.all(all.slice(KEEP).map((f) => api(`/drive/v3/files/${f.id}`, { method: 'DELETE' }).catch(() => undefined)));
   return file;

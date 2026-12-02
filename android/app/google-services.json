@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "327894112273",
+    "project_id": "passkey-vault-dc071",
+    "storage_bucket": "passkey-vault-dc071.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:327894112273:android:15ffef69c19ee222c5f9b0",
+        "android_client_info": {
+          "package_name": "com.passkeyvault.app"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "327894112273-7a3snq9akro8ljljuvq9qtfg61991baj.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.passkeyvault.app",
+            "certificate_hash": "b9e1c075d8cc59de50379aaaf58349b3813ba5ca"
+          }
+        },
+        {
+          "client_id": "327894112273-12846f80cv64kefn6fmlmvmfdifu6skf.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDyIzDlGfyGp-7V3OXVwR38zH8bqwSxX9c"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "327894112273-12846f80cv64kefn6fmlmvmfdifu6skf.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

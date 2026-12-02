@@ -1,17 +1,17 @@
 // Firebase implementation: Authentication (email/password + Google) and Firestore.
-// PassKey Vault shares the Firebase project with Ledgerly (one sign-in across the apps) but keeps
-// its own data: the encrypted vault lives under passkeyvault/{uid}, never in Ledgerly's users/{uid}.
+// PassKey Vault has its own Firebase project (passkey-vault-dc071), separate from Ledgerly's.
+// The encrypted vault lives under users/{uid} (+ chunks), the same structure as Ledgerly.
 // Loaded only when cloud features are used, so the app stays light otherwise.
 import { Capacitor } from '@capacitor/core';
 import type { Backend, CloudUser, Remote, RemoteMeta } from './backend';
 
 export const FIREBASE_CONFIG = {
-  apiKey: 'AIzaSyDBpxfpda1K1t5fxB1y5S0a67LjSRuMr10',
-  authDomain: 'ledgerly-f2170.firebaseapp.com',
-  projectId: 'ledgerly-f2170',
-  storageBucket: 'ledgerly-f2170.firebasestorage.app',
-  messagingSenderId: '704765692147',
-  appId: '1:704765692147:web:bd35896daf84a98023cf86',
+  apiKey: 'AIzaSyDtSswfqW8FgCIHCnDmIQRb48-oU6ZCidI',
+  authDomain: 'passkey-vault-dc071.firebaseapp.com',
+  projectId: 'passkey-vault-dc071',
+  storageBucket: 'passkey-vault-dc071.firebasestorage.app',
+  messagingSenderId: '327894112273',
+  appId: '1:327894112273:web:bd0b6b29b48641cbc5f9b0',
 };
 
 const CHUNK = 700_000; // Firestore documents max out at 1 MB
@@ -31,8 +31,8 @@ export async function createFirebase(): Promise<Backend> {
   // finish a Google redirect sign-in, if one was started
   if (!native) A.getRedirectResult(auth).catch(() => undefined);
 
-  const metaRef = (uid: string) => F.doc(db, 'passkeyvault', uid);
-  const chunkRef = (uid: string, i: number) => F.doc(db, 'passkeyvault', uid, 'chunks', String(i));
+  const metaRef = (uid: string) => F.doc(db, 'users', uid);
+  const chunkRef = (uid: string, i: number) => F.doc(db, 'users', uid, 'chunks', String(i));
 
   const googleProvider = (scopes: string[] = []) => {
     const p = new A.GoogleAuthProvider();
