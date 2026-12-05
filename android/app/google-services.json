@@ -1,41 +1,41 @@
 {
   "project_info": {
-    "project_number": "327894112273",
-    "project_id": "passkey-vault-dc071",
-    "storage_bucket": "passkey-vault-dc071.firebasestorage.app"
+    "project_number": "154912233017",
+    "project_id": "reckip-pass-prod",
+    "storage_bucket": "reckip-pass-prod.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:327894112273:android:15ffef69c19ee222c5f9b0",
+        "mobilesdk_app_id": "1:154912233017:android:6ec4013944b41fc1cfdfe8",
         "android_client_info": {
-          "package_name": "com.passkeyvault.app"
+          "package_name": "com.reckip.pass"
         }
       },
       "oauth_client": [
         {
-          "client_id": "327894112273-7a3snq9akro8ljljuvq9qtfg61991baj.apps.googleusercontent.com",
+          "client_id": "154912233017-3h3hkdivfqmk32vcldi6sgrkg1p2r3lv.apps.googleusercontent.com",
           "client_type": 1,
           "android_info": {
-            "package_name": "com.passkeyvault.app",
+            "package_name": "com.reckip.pass",
             "certificate_hash": "b9e1c075d8cc59de50379aaaf58349b3813ba5ca"
           }
         },
         {
-          "client_id": "327894112273-12846f80cv64kefn6fmlmvmfdifu6skf.apps.googleusercontent.com",
+          "client_id": "154912233017-ejk4ckl182807b1kt0i56fiuunashe74.apps.googleusercontent.com",
           "client_type": 3
         }
       ],
       "api_key": [
         {
-          "current_key": "AIzaSyDyIzDlGfyGp-7V3OXVwR38zH8bqwSxX9c"
+          "current_key": "AIzaSyDu6xKFoyxdYwVoTj3tzspO2p4M3mgyd7E"
         }
       ],
       "services": {
         "appinvite_service": {
           "other_platform_oauth_client": [
             {
-              "client_id": "327894112273-12846f80cv64kefn6fmlmvmfdifu6skf.apps.googleusercontent.com",
+              "client_id": "154912233017-ejk4ckl182807b1kt0i56fiuunashe74.apps.googleusercontent.com",
               "client_type": 3
             }
           ]
