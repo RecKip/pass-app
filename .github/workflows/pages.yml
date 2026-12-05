@@ -32,6 +32,18 @@ jobs:
           mkdir -p public_site
           cp -R site/. public_site/
           cp -R dist public_site/app
+      # Same site on Firebase Hosting (https://pass.reckip.com). Signs in to Google Cloud
+      # without a stored key (Workload Identity Federation); skipped until the repo
+      # variables GCP_WIF_PROVIDER and FIREBASE_DEPLOY_SA are set.
+      - name: Sign in to Google Cloud
+        if: vars.GCP_WIF_PROVIDER != ''
+        uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.FIREBASE_DEPLOY_SA }}
+      - name: Deploy to Firebase Hosting
+        if: vars.GCP_WIF_PROVIDER != ''
+        run: npx --yes firebase-tools@15 deploy --only hosting --project reckip-pass-prod --non-interactive --message "${{ github.sha }}"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
