@@ -46,7 +46,7 @@ export function Settings() {
 
   const csv = async () => {
     if (!(await ask('This saves every password in a plain, unencrypted file that anyone with the file can read. Only do this to move to another app, and delete the file afterwards.', { ok: 'Export', verify: true }))) return;
-    await saveFile(`passkeyvault-export-${stamp()}.csv`, exportCsv(data.items, data.folders), 'text/csv');
+    await saveFile(`reckip-pass-export-${stamp()}.csv`, exportCsv(data.items, data.folders), 'text/csv');
   };
 
   const erase = async () => {
@@ -111,14 +111,14 @@ export function Settings() {
         <Link icon="user" label="Profile and backup" sub="Your details, backup status and reminders" to="profile" />
         <Link icon="layers" label="Sections and archive" sub="Create, reorder, show / hide and archive sections" to="folders" />
         <Link icon="repeat" label="Subscriptions" sub="What you pay for, totals and renewals" to="subscriptions" />
-        <Link icon="upload" label="Import passwords" sub="From LastPass, Chrome, Apple Passwords, Bitwarden, 1Password or a PassKey Vault backup" to="import" />
+        <Link icon="upload" label="Import passwords" sub="From LastPass, Chrome, Apple Passwords, Bitwarden, 1Password or a RecKip Pass backup" to="import" />
         <Link icon="download" label="Save encrypted backup" sub="A file that only your master password opens" onClick={backup} />
         <Link icon="note" label="Export as CSV" sub="Unencrypted, for moving to another app" onClick={csv} />
         <Link icon="trash" label="Erase vault on this device" danger onClick={erase} />
       </Group>
 
       <p className="about">
-        PassKey Vault {__APP_VERSION__}
+        RecKip Pass {__APP_VERSION__}
         <br />
         Your vault is encrypted on this device with AES-256-GCM. The key comes from your master password (PBKDF2-SHA256, 600,000 rounds) and is never stored or sent anywhere.
       </p>

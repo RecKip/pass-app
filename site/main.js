@@ -69,7 +69,7 @@
   tick();
   setInterval(tick, 1000);
 
-  // Contact form: saved to the feedback collection in PassKey Vault's own Firebase project (create-only).
+  // Contact form: saved to the feedback collection in RecKip Pass's own Firebase project (create-only).
   const form = document.getElementById('contact-form');
   const status = form && form.querySelector('.form-status');
   const ENDPOINT =

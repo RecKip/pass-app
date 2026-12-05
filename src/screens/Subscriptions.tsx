@@ -109,7 +109,7 @@ export function Subscriptions() {
         <Empty
           icon="repeat"
           title="Track what you pay for"
-          text="Add Netflix, Spotify, Microsoft 365, Salesforce licences, hosting… with the price, billing cycle and renewal date. PassKey Vault totals them up and reminds you before each renewal."
+          text="Add Netflix, Spotify, Microsoft 365, Salesforce licences, hosting… with the price, billing cycle and renewal date. RecKip Pass totals them up and reminds you before each renewal."
           action={
             <a className="btn primary" href={href('edit?type=subscription')}>
               Add a subscription

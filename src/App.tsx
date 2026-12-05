@@ -171,7 +171,7 @@ function Sidebar({ active, filter }: { active: Path; filter: Filter | null }) {
     <nav className="sidebar" aria-label="Main">
       <div className="side-brand">
         <Logo size={34} />
-        <span>PassKey Vault</span>
+        <span>RecKip Pass</span>
       </div>
       <a className="btn primary side-new" href={href('edit?type=login')}>
         <Icon name="plus" size={18} stroke={2.2} /> New item

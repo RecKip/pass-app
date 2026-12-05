@@ -2,7 +2,7 @@
 import type { Backend, CloudUser, Remote, RemoteMeta } from './backend';
 
 export function createMock(base: string): Backend {
-  const KEY = 'passkeyvault.mockuser';
+  const KEY = 'reckip-pass.mockuser';
   let user: CloudUser | null = JSON.parse(localStorage.getItem(KEY) || 'null');
   const subs = new Set<(u: CloudUser | null) => void>();
   const set = (u: CloudUser | null) => {

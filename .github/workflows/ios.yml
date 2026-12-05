@@ -42,14 +42,14 @@ jobs:
           test -d build/Build/Products/Release-iphoneos/App.app
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/App.app Payload/
-          zip -qry PassKeyVault-unsigned.ipa Payload
-          ls -la PassKeyVault-unsigned.ipa
+          zip -qry RecKip-Pass-unsigned.ipa Payload
+          ls -la RecKip-Pass-unsigned.ipa
 
       - name: Upload iPhone build
         uses: actions/upload-artifact@v4
         with:
-          name: passkeyvault-ios-unsigned
-          path: ios/App/PassKeyVault-unsigned.ipa
+          name: reckip-pass-ios-unsigned
+          path: ios/App/RecKip-Pass-unsigned.ipa
 
       - name: Publish as a release (for sideloading)
         if: github.ref == 'refs/heads/main'
@@ -57,7 +57,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="ios-build-${{ github.run_number }}"
-          gh release create "$TAG" ios/App/PassKeyVault-unsigned.ipa \
-            --title "PassKey Vault iPhone build ${{ github.run_number }} (unsigned)" \
+          gh release create "$TAG" ios/App/RecKip-Pass-unsigned.ipa \
+            --title "RecKip Pass iPhone build ${{ github.run_number }} (unsigned)" \
             --notes "Unsigned iPhone app. Install with Sideloadly or AltStore using your Apple ID, or wait for the TestFlight version." \
             --latest=false

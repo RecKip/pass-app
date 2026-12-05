@@ -213,7 +213,7 @@ export function EditItem({ id, presetType, presetFolder, back }: { id: string | 
               <div className="field">
                 <label htmlFor="e-totp">Two-factor setup key (optional)</label>
                 <input id="e-totp" className="input mono" value={it.totp ?? ''} onChange={(e) => set({ totp: e.target.value })} placeholder="JBSW Y3DP EHPK 3PXP or otpauth://…" spellCheck={false} autoComplete="off" />
-                <span className="muted small">When a site offers an authenticator app, choose "can't scan the code?" and paste the key here. PassKey Vault will show the 6-digit codes.</span>
+                <span className="muted small">When a site offers an authenticator app, choose "can't scan the code?" and paste the key here. RecKip Pass will show the 6-digit codes.</span>
               </div>
             </>
           )}

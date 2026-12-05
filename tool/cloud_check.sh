@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Checks PassKey Vault's Firebase project setup with the values in src/cloud/firebase.ts.
+# Checks RecKip Pass's Firebase project setup with the values in src/cloud/firebase.ts.
 # Same check as RecKip Vault and RecKip Spend (each app has its own Firebase project).
 # Creates a throwaway account, checks Firestore and its rules, then deletes the account.
 set -u
@@ -68,13 +68,13 @@ else ok "Google Drive API is turned on"; fi
 # Android Google sign-in needs the signing key's SHA-1 registered on the Android app in Firebase,
 # which then appears in google-services.json as an Android OAuth client.
 GS=android/app/google-services.json
-KS=android/app/passkeyvault-test.keystore
+KS=android/app/reckip-pass-test.keystore
 if [ -f "$GS" ] && [ -f "$KS" ] && command -v keytool >/dev/null; then
-  SHA=$(keytool -list -v -keystore "$KS" -storepass passkeyvault-test -alias passkeyvault 2>/dev/null | sed -n 's/.*SHA1: //p' | tr -d ':' | tr 'A-F' 'a-f')
+  SHA=$(keytool -list -v -keystore "$KS" -storepass reckip-pass-test -alias reckip-pass 2>/dev/null | sed -n 's/.*SHA1: //p' | tr -d ':' | tr 'A-F' 'a-f')
   if python3 -c "import json,sys;d=json.load(open('$GS'));sys.exit(0 if any(o.get('android_info',{}).get('certificate_hash','').lower()=='$SHA' for c in d['client'] for o in c.get('oauth_client',[])) else 1)"; then
     ok "Android app has the test key's SHA-1 (Google sign-in on Android)"
   else
-    bad "Android Google sign-in: add SHA-1 $(keytool -list -v -keystore "$KS" -storepass passkeyvault-test -alias passkeyvault 2>/dev/null | sed -n 's/.*SHA1: //p') to the Android app in Firebase → Project settings, then replace $GS" "google-services.json has no Android OAuth client for this key"
+    bad "Android Google sign-in: add SHA-1 $(keytool -list -v -keystore "$KS" -storepass reckip-pass-test -alias reckip-pass 2>/dev/null | sed -n 's/.*SHA1: //p') to the Android app in Firebase → Project settings, then replace $GS" "google-services.json has no Android OAuth client for this key"
   fi
   PID=$(python3 -c "import json;print(json.load(open('$GS'))['project_info']['project_id'])")
   [ "$PID" = "$PROJECT" ] && ok "google-services.json is for $PROJECT" || bad "google-services.json is for $PID, the app uses $PROJECT" ""

@@ -21,7 +21,7 @@ export function Security() {
     if (
       !data.breachCheckedAt &&
       !(await ask(
-        "PassKey Vault will check your passwords against Have I Been Pwned's list of leaked passwords. Only the first 5 characters of each password's SHA-1 fingerprint are sent, so your passwords never leave this device.",
+        "RecKip Pass will check your passwords against Have I Been Pwned's list of leaked passwords. Only the first 5 characters of each password's SHA-1 fingerprint are sent, so your passwords never leave this device.",
         { ok: 'Check now', danger: false },
       ))
     )
@@ -88,7 +88,7 @@ export function Security() {
     <div className="page narrow">
       <Header big title="Security" />
       {r.checked === 0 ? (
-        <Empty icon="shield" title="Nothing to check yet" text="Add some logins and PassKey Vault will look for weak, reused and breached passwords." />
+        <Empty icon="shield" title="Nothing to check yet" text="Add some logins and RecKip Pass will look for weak, reused and breached passwords." />
       ) : (
         <>
           <div className="card score-card">

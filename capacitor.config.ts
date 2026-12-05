@@ -2,13 +2,13 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.reckip.pass',
-  appName: 'PassKey Vault',
+  appName: 'RecKip Pass',
   webDir: 'dist',
   android: { backgroundColor: '#0B0F19', allowMixedContent: false },
   ios: {
     backgroundColor: '#0B0F19',
     contentInset: 'never',
-    // Firebase sign-in plugin is added on iPhone once GoogleService-Info.plist is in place (same as Ledgerly)
+    // Firebase sign-in plugin is added on iPhone once GoogleService-Info.plist is in place (same as RecKip Spend)
     includePlugins: ['@capacitor/clipboard', '@capacitor/filesystem', '@capacitor/share', '@capgo/capacitor-native-biometric'],
   },
   plugins: {

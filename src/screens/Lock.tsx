@@ -72,7 +72,7 @@ function Welcome({ onOpen, onCreate, onRestored }: { onOpen: (s: Session, d: App
     <main className="lock">
       <div className="lock-top">
         <Logo />
-        <h1 className="lock-title">PassKey Vault</h1>
+        <h1 className="lock-title">RecKip Pass</h1>
         <p className="lock-sub">All your passwords, cards and notes in one encrypted vault, on web, Android and iPhone.</p>
       </div>
       <ul className="welcome-list">
@@ -406,7 +406,7 @@ function Unlock({ onOpen, onReset }: { onOpen: (s: Session, d: AppData) => void;
     <main className="lock">
       <div className="lock-top" style={{ paddingTop: 40 }}>
         <Logo />
-        <h1 className="lock-title">PassKey Vault</h1>
+        <h1 className="lock-title">RecKip Pass</h1>
         <p className="lock-sub">Your vault is locked and encrypted on this device.</p>
       </div>
       {bio && (

@@ -119,7 +119,7 @@ export function Import() {
             openBk();
           }}
         >
-          <span className="row-title">PassKey Vault backup: {backup.file}</span>
+          <span className="row-title">RecKip Pass backup: {backup.file}</span>
           <div className="field">
             <label htmlFor="bk-pass">The master password this backup was made with</label>
             <input id="bk-pass" className="input" type="password" value={bpass} onChange={(e) => setBpass(e.target.value)} autoFocus />
