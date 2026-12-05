@@ -68,7 +68,7 @@ service cloud.firestore {
   }
 }
 ```
-2. **Authentication**: Email/Password and Google providers enabled; `fahadrazacc.github.io` added to authorized domains. Google Drive API enabled in the Cloud project for backups.
+2. **Authentication**: Email/Password and Google providers enabled; `reckip.github.io` added to authorized domains. Google Drive API enabled in the Cloud project for backups.
 3. **Android app** `com.passkeyvault.app` registered with SHA-1 `B9:E1:C0:75:D8:CC:59:DE:50:37:9A:AA:F5:83:49:B3:81:3B:A5:CA` (the committed test key); `android/app/google-services.json` is in the repo.
 4. **iPhone**: the Firebase sign-in plugin is added on iOS once `GoogleService-Info.plist` is in place; email sign-in works in the meantime.
 
@@ -85,9 +85,9 @@ npm test         # crypto, 2FA codes, generator, strength, CSV import
 - **Android**: `.github/workflows/android-apk.yml` builds a test APK and publishes it as a GitHub Release (open the release on your phone, download, install). It's signed with the committed test key so every new build installs over the old one and keeps your vault. Use your own private key for the Play Store.
 - **iPhone**: `.github/workflows/ios.yml` builds an unsigned `.ipa` (install with Sideloadly / AltStore, or set up signing for TestFlight).
 - **Website**: `.github/workflows/pages.yml` deploys the landing page in `site/` to the root of GitHub Pages and the web app to `/app/` (same layout as Ledgerly):
-  - Website: https://fahadrazacc.github.io/passkeyvault-app/
-  - Web app: https://fahadrazacc.github.io/passkeyvault-app/app/
-  - Latest APK: https://github.com/fahadrazacc/passkeyvault-app/releases/latest/download/PassKeyVault-debug.apk
+  - Website: https://reckip.github.io/pass-app/
+  - Web app: https://reckip.github.io/pass-app/app/
+  - Latest APK: https://github.com/RecKip/pass-app/releases/latest/download/PassKeyVault-debug.apk
 
    One-time setup: repo **Settings → Pages → Source: GitHub Actions**. Must be served over HTTPS.
 
