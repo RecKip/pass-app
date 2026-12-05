@@ -1,17 +1,17 @@
 // Firebase implementation: Authentication (email/password + Google) and Firestore.
-// PassKey Vault has its own Firebase project (passkey-vault-dc071), separate from Ledgerly's.
+// PassKey Vault has its own Firebase project (reckip-pass-prod, in the RecKip Google Cloud org), separate from the other apps.
 // The encrypted vault lives under users/{uid} (+ chunks), the same structure as Ledgerly.
 // Loaded only when cloud features are used, so the app stays light otherwise.
 import { Capacitor } from '@capacitor/core';
 import type { Backend, CloudUser, Remote, RemoteMeta } from './backend';
 
 export const FIREBASE_CONFIG = {
-  apiKey: 'AIzaSyDtSswfqW8FgCIHCnDmIQRb48-oU6ZCidI',
-  authDomain: 'passkey-vault-dc071.firebaseapp.com',
-  projectId: 'passkey-vault-dc071',
-  storageBucket: 'passkey-vault-dc071.firebasestorage.app',
-  messagingSenderId: '327894112273',
-  appId: '1:327894112273:web:bd0b6b29b48641cbc5f9b0',
+  apiKey: 'AIzaSyBadlVDJR_d3Z9LHdHQ1yk_nQWR6V7Fip8',
+  authDomain: 'reckip-pass-prod.firebaseapp.com',
+  projectId: 'reckip-pass-prod',
+  storageBucket: 'reckip-pass-prod.firebasestorage.app',
+  messagingSenderId: '154912233017',
+  appId: '1:154912233017:web:2e7f822ef9caf5edcfdfe8',
 };
 
 const CHUNK = 700_000; // Firestore documents max out at 1 MB

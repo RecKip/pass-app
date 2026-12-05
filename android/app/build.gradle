@@ -4,7 +4,7 @@ android {
     namespace = "com.passkeyvault.app"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
-        applicationId "com.passkeyvault.app"
+        applicationId "com.reckip.pass"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
         // Each GitHub build gets a higher version so Android installs it as an update.

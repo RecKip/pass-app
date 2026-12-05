@@ -28,7 +28,7 @@ One React + TypeScript codebase that runs as a website (installable as a PWA) an
 
 ## Firebase (own project)
 
-PassKey Vault has its **own Firebase project, `passkey-vault-dc071`** ([console](https://console.firebase.google.com/project/passkey-vault-dc071)), kept separate from Ledgerly and the other apps so each can be managed, billed and handed over on its own.
+PassKey Vault has its **own Firebase projects in the RecKip Google Cloud org**: `reckip-pass-prod` ([console](https://console.firebase.google.com/project/reckip-pass-prod)), used by the app, and `reckip-pass-dev` for testing. They are kept separate from the other RecKip apps so each can be managed, billed and handed over on its own. Free Spark plan. The old personal project `passkey-vault-dc071` is no longer used.
 
 | What | Where |
 |---|---|
@@ -40,7 +40,7 @@ PassKey Vault has its **own Firebase project, `passkey-vault-dc071`** ([console]
 Firestore location: `nam5` (United States). The vault is encrypted on the device with the master password before upload; the account alone can't open it. Sync merges item by item (`src/cloud/merge.ts`), and if another device changed the master password, this device asks for it once.
 
 ### Setup (done)
-1. **Firestore rules** (published):
+1. **Firestore rules** (published; also in `firestore.rules`):
 ```
 rules_version = '2';
 service cloud.firestore {
@@ -68,9 +68,9 @@ service cloud.firestore {
   }
 }
 ```
-2. **Authentication**: Email/Password and Google providers enabled; `fahadrazacc.github.io` added to authorized domains. Google Drive API enabled in the Cloud project for backups.
-3. **Android app** `com.passkeyvault.app` registered with SHA-1 `B9:E1:C0:75:D8:CC:59:DE:50:37:9A:AA:F5:83:49:B3:81:3B:A5:CA` (the committed test key); `android/app/google-services.json` is in the repo.
-4. **iPhone**: the Firebase sign-in plugin is added on iOS once `GoogleService-Info.plist` is in place; email sign-in works in the meantime.
+2. **Authentication**: Email/Password and Google providers enabled; `reckip.github.io` added to authorized domains. Google Drive API enabled in the Cloud project for backups.
+3. **Android app** `com.reckip.pass` registered (SHA-256 too) with SHA-1 `B9:E1:C0:75:D8:CC:59:DE:50:37:9A:AA:F5:83:49:B3:81:3B:A5:CA` (the committed test key); `android/app/google-services.json` is in the repo.
+4. **iPhone**: app `com.reckip.pass` registered. The Firebase sign-in plugin is added on iOS once `GoogleService-Info.plist` is in place; email sign-in works in the meantime.
 
 Read contact form messages in Firestore Database → `feedback`.
 

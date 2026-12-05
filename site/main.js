@@ -73,7 +73,7 @@
   const form = document.getElementById('contact-form');
   const status = form && form.querySelector('.form-status');
   const ENDPOINT =
-    'https://firestore.googleapis.com/v1/projects/passkey-vault-dc071/databases/(default)/documents/feedback?key=AIzaSyDtSswfqW8FgCIHCnDmIQRb48-oU6ZCidI';
+    'https://firestore.googleapis.com/v1/projects/reckip-pass-prod/databases/(default)/documents/feedback?key=AIzaSyBadlVDJR_d3Z9LHdHQ1yk_nQWR6V7Fip8';
   const say = (text, kind) => {
     status.textContent = text;
     status.dataset.kind = kind || '';
