@@ -1,6 +1,6 @@
 // Firebase implementation: Authentication (email/password + Google) and Firestore.
-// PassKey Vault has its own Firebase project (reckip-pass-prod, in the RecKip Google Cloud org), separate from the other apps.
-// The encrypted vault lives under users/{uid} (+ chunks), the same structure as Ledgerly.
+// RecKip Pass has its own Firebase project (reckip-pass-prod, in the RecKip Google Cloud org), separate from the other apps.
+// The encrypted vault lives under users/{uid} (+ chunks), the same structure as RecKip Spend.
 // Loaded only when cloud features are used, so the app stays light otherwise.
 import { Capacitor } from '@capacitor/core';
 import type { Backend, CloudUser, Remote, RemoteMeta } from './backend';
@@ -52,7 +52,7 @@ export async function createFirebase(): Promise<Backend> {
       const msg = String((e as Error)?.message ?? e);
       if (/cancel/i.test(msg)) throw Object.assign(new Error('Google sign-in was closed before finishing.'), { code: 'auth/popup-closed-by-user' });
       if (/10:|DEVELOPER_ERROR|No credentials/i.test(msg))
-        throw new Error('Google sign-in is not set up for this app yet (add the PassKey Vault Android app and its SHA-1 fingerprint in Firebase → Project settings).');
+        throw new Error('Google sign-in is not set up for this app yet (add the RecKip Pass Android app and its SHA-1 fingerprint in Firebase → Project settings).');
       throw e;
     }
   };

@@ -6,8 +6,11 @@
 
 import type { AppData } from './types';
 
-const VAULT_KEY = 'passkey.vault.v1';
-const META_KEY = 'passkey.meta.v1';
+const VAULT_KEY = 'reckip-pass.vault.v1';
+const META_KEY = 'reckip-pass.meta.v1';
+/** Backup file app id. Files made before the rename say 'passkey' and still open. */
+const BACKUP_APP = 'reckip-pass';
+const isBackupApp = (app?: string) => app === BACKUP_APP || app === 'passkey';
 export const ITERATIONS = 600_000;
 
 const enc = new TextEncoder();
@@ -123,7 +126,7 @@ export async function writeVault(session: Session, data: AppData) {
   setItem(VAULT_KEY, await seal(session, data));
 }
 
-// ---------- cloud sync helpers (same shape as Ledgerly) ----------
+// ---------- cloud sync helpers (same shape as RecKip Spend) ----------
 
 /** Encrypts data with the open session, for upload. */
 export const sealWith = (session: Session, data: AppData) => seal(session, data);
@@ -151,10 +154,10 @@ export async function adoptSession(session: Session, data: AppData) {
 
 /** A stable random id for this device (not secret). */
 export function deviceId() {
-  let id = getItem('passkeyvault.device');
+  let id = getItem('reckip-pass.device');
   if (!id) {
     id = Math.random().toString(36).slice(2) + Date.now().toString(36);
-    setItem('passkeyvault.device', id);
+    setItem('reckip-pass.device', id);
   }
   return id;
 }
@@ -193,25 +196,25 @@ export const changePassword = (pass: string, data: AppData) => createVault(pass,
 export function exportBackup(): string | null {
   const raw = getItem(VAULT_KEY);
   if (!raw) return null;
-  return JSON.stringify({ app: 'passkey', exportedAt: new Date().toISOString(), vault: JSON.parse(raw) });
+  return JSON.stringify({ app: BACKUP_APP, exportedAt: new Date().toISOString(), vault: JSON.parse(raw) });
 }
 
-/** Opens a PassKey backup file with its master password, without touching this device's vault. */
+/** Opens a RecKip Pass backup file with its master password, without touching this device's vault. */
 export async function openBackup(text: string, pass: string) {
   let parsed: { app?: string; vault?: VaultBlob };
   try {
     parsed = JSON.parse(text);
   } catch {
-    throw new Error('This is not a PassKey backup file');
+    throw new Error('This is not a RecKip Pass backup file');
   }
-  if (parsed.app !== 'passkey' || !parsed.vault?.salt || !parsed.vault.iv || !parsed.vault.data) throw new Error('This is not a PassKey backup file');
+  if (!isBackupApp(parsed.app) || !parsed.vault?.salt || !parsed.vault.iv || !parsed.vault.data) throw new Error('This is not a RecKip Pass backup file');
   return unseal(JSON.stringify(parsed.vault), pass);
 }
 
 /** Replaces this device's vault with a backup file (used from the welcome screen). */
 export function installBackup(text: string) {
   const parsed = JSON.parse(text);
-  if (parsed.app !== 'passkey' || !parsed.vault?.salt) throw new Error('This is not a PassKey backup file');
+  if (!isBackupApp(parsed.app) || !parsed.vault?.salt) throw new Error('This is not a RecKip Pass backup file');
   setItem(VAULT_KEY, JSON.stringify(parsed.vault));
   setMeta({ biometric: false, failed: 0, lockedUntil: undefined });
 }
@@ -219,7 +222,7 @@ export function installBackup(text: string) {
 export function wipeVault() {
   removeItem(VAULT_KEY);
   removeItem(META_KEY);
-  removeItem('passkeyvault.sync.v1');
+  removeItem('reckip-pass.sync.v1');
 }
 
 // ---------- brute-force slow-down on this device ----------

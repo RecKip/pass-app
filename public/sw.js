@@ -1,5 +1,5 @@
-// PassKey service worker: keeps the app working offline. Data never leaves the device.
-const CACHE = 'passkey-v1';
+// RecKip Pass service worker: keeps the app working offline. Data never leaves the device.
+const CACHE = 'reckip-pass-v1';
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['./', './index.html', './manifest.webmanifest'])));
   self.skipWaiting();

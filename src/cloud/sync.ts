@@ -46,8 +46,8 @@ interface LocalSync {
   localAt?: number;
   lastAt?: number;
 }
-const KEY = 'passkeyvault.sync.v1';
-const FLAG = 'passkeyvault.cloud';
+const KEY = 'reckip-pass.sync.v1';
+const FLAG = 'reckip-pass.cloud';
 function readLocal(uid: string): LocalSync {
   try {
     const l = JSON.parse(store.get(KEY) || 'null') as LocalSync | null;

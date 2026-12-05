@@ -98,10 +98,15 @@ assert.equal(await checkPassword('wrong password'), false);
 const bk = exportBackup()!;
 assert.ok(!bk.includes('hunter2'), 'backup is encrypted');
 assert.equal((await openBackup(bk, 'correct horse battery')).data.profile.fullName, 'Fahad');
+assert.equal(JSON.parse(bk).app, 'reckip-pass');
+// Backups made before the rename to RecKip Pass say "app": "passkey" and must still open.
+const oldBk = JSON.stringify({ ...JSON.parse(bk), app: 'passkey' });
+assert.equal((await openBackup(oldBk, 'correct horse battery')).data.profile.fullName, 'Fahad');
+await assert.rejects(openBackup(JSON.stringify({ ...JSON.parse(bk), app: 'other' }), 'correct horse battery'));
 await changePassword('new master pass 99', d);
 assert.equal(await checkPassword('correct horse battery'), false);
 assert.equal(await checkPassword('new master pass 99'), true);
-ok('vault: encrypt, unlock, wrong password, encrypted backup, change password');
+ok('vault: encrypt, unlock, wrong password, encrypted backup (new and pre-rename format), change password');
 
 {
   const { normalize, activeItems, attachFolders } = await import('../src/utils');

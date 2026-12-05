@@ -1,6 +1,6 @@
-# PassKey Vault — Password Manager (web + Android + iPhone)
+# RecKip Pass — Password Manager (web + Android + iPhone)
 
-One React + TypeScript codebase that runs as a website (installable as a PWA) and as Android and iPhone apps via Capacitor. Same setup as Ledgerly.
+One React + TypeScript codebase that runs as a website (installable as a PWA) and as Android and iPhone apps via Capacitor. Same setup as RecKip Spend.
 
 ## Features
 - **Encrypted vault**: one master password (min. 10 characters, strength-checked) protects everything. AES-256-GCM, key from PBKDF2-SHA256 with 600,000 rounds and a random salt. The key exists only in memory while unlocked; nothing readable is ever stored or sent.
@@ -28,13 +28,13 @@ One React + TypeScript codebase that runs as a website (installable as a PWA) an
 
 ## Firebase (own project)
 
-PassKey Vault has its **own Firebase projects in the RecKip Google Cloud org**: `reckip-pass-prod` ([console](https://console.firebase.google.com/project/reckip-pass-prod)), used by the app, and `reckip-pass-dev` for testing. They are kept separate from the other RecKip apps so each can be managed, billed and handed over on its own. Free Spark plan. The old personal project `passkey-vault-dc071` is no longer used.
+RecKip Pass has its **own Firebase projects in the RecKip Google Cloud org**: `reckip-pass-prod` ([console](https://console.firebase.google.com/project/reckip-pass-prod)), used by the app, and `reckip-pass-dev` for testing. They are kept separate from the other RecKip apps so each can be managed, billed and handed over on its own. Free Spark plan. The old personal project `passkey-vault-dc071` is no longer used.
 
 | What | Where |
 |---|---|
 | Sign-in (email/password, Google) | Firebase Authentication |
 | Encrypted vault for sync | Firestore `users/{uid}` + `users/{uid}/chunks/{n}` |
-| Google Drive backups | the Drive app folder, files named `passkeyvault-backup-*` |
+| Google Drive backups | the Drive app folder, files named `reckip-pass-backup-*` |
 | Website contact form | Firestore `feedback` |
 
 Firestore location: `nam5` (United States). The vault is encrypted on the device with the master password before upload; the account alone can't open it. Sync merges item by item (`src/cloud/merge.ts`), and if another device changed the master password, this device asks for it once.
@@ -84,10 +84,10 @@ npm test         # crypto, 2FA codes, generator, strength, CSV import
 ## Builds (GitHub Actions, on every push to `main`)
 - **Android**: `.github/workflows/android-apk.yml` builds a test APK and publishes it as a GitHub Release (open the release on your phone, download, install). It's signed with the committed test key so every new build installs over the old one and keeps your vault. Use your own private key for the Play Store.
 - **iPhone**: `.github/workflows/ios.yml` builds an unsigned `.ipa` (install with Sideloadly / AltStore, or set up signing for TestFlight).
-- **Website**: `.github/workflows/pages.yml` deploys the landing page in `site/` to the root of GitHub Pages and the web app to `/app/` (same layout as Ledgerly):
-  - Website: https://fahadrazacc.github.io/passkeyvault-app/
-  - Web app: https://fahadrazacc.github.io/passkeyvault-app/app/
-  - Latest APK: https://github.com/fahadrazacc/passkeyvault-app/releases/latest/download/PassKeyVault-debug.apk
+- **Website**: `.github/workflows/pages.yml` deploys the landing page in `site/` to the root of GitHub Pages and the web app to `/app/` (same layout as RecKip Spend):
+  - Website: https://reckip.github.io/pass-app/
+  - Web app: https://reckip.github.io/pass-app/app/
+  - Latest APK: https://github.com/RecKip/pass-app/releases/latest/download/RecKip-Pass-debug.apk
 
    One-time setup: repo **Settings → Pages → Source: GitHub Actions**. Must be served over HTTPS.
 

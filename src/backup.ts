@@ -6,7 +6,7 @@ import { saveFile, stamp } from './platform';
 export async function saveBackup(update: (fn: (d: AppData) => AppData) => void) {
   const text = exportBackup();
   if (!text) throw new Error('Nothing to back up yet');
-  await saveFile(`passkeyvault-backup-${stamp()}.json`, text);
+  await saveFile(`reckip-pass-backup-${stamp()}.json`, text);
   update((d) => ({ ...d, backup: { ...d.backup, lastAt: Date.now(), count: (d.backup.count ?? 0) + 1 } }));
 }
 

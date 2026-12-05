@@ -1,4 +1,4 @@
-package com.passkeyvault.app;
+package com.reckip.pass;
 
 import android.os.Bundle;
 import android.view.WindowManager;

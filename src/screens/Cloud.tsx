@@ -1,4 +1,4 @@
-// Account & sync and Google Drive backups (same features as Ledgerly, PassKey Vault styling).
+// Account & sync and Google Drive backups (same features as RecKip Spend, RecKip Pass styling).
 import { useState } from 'react';
 import { ask } from '../confirm';
 import { Icon, type IconName } from '../icons';
@@ -304,7 +304,7 @@ export function CloudSection() {
             <span className="row-main">
               <span className="row-title">Sync your phone and the web</span>
               <span className="row-sub" style={{ whiteSpace: 'normal' }}>
-                Sign in to use PassKey Vault on more than one device. Your vault is encrypted with your master password before upload.
+                Sign in to use RecKip Pass on more than one device. Your vault is encrypted with your master password before upload.
               </span>
             </span>
           </div>
@@ -363,7 +363,7 @@ export function DriveRows() {
       {files && (
         <Sheet title="Google Drive backups" onClose={() => setFiles(null)}>
           {files.length === 0 ? (
-            <p className="muted">No PassKey Vault backups in Drive yet.</p>
+            <p className="muted">No RecKip Pass backups in Drive yet.</p>
           ) : (
             <>
               <p className="muted small" style={{ margin: 0, lineHeight: 1.5 }}>

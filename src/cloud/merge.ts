@@ -1,4 +1,4 @@
-// Three-way merge between this device's vault and the account's copy in the cloud (same approach as Ledgerly).
+// Three-way merge between this device's vault and the account's copy in the cloud (same approach as RecKip Spend).
 // "base" is a fingerprint of the last state both sides agreed on, so we can tell who changed
 // (or deleted) what since then, item by item and section by section.
 import type { AppData } from '../types';

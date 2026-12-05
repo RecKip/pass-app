@@ -58,7 +58,7 @@ export async function copy(text: string, clearAfterSec = 0) {
 // The master password is kept in the iOS Keychain / Android Keystore, bound to the current
 // fingerprints or face, and can only be read back after a successful scan.
 
-const SERVER = 'com.passkeyvault.app.master';
+const SERVER = 'com.reckip.pass.master';
 const bio = () => import('@capgo/capacitor-native-biometric');
 
 export async function biometricAvailable(): Promise<boolean> {
@@ -76,7 +76,7 @@ export const biometricEnabled = () => isNativeApp() && getMeta().biometric;
 export async function enableBiometric(master: string) {
   const { NativeBiometric, AccessControl } = await bio();
   await NativeBiometric.verifyIdentity({ title: `Turn on ${bioName()} unlock`, reason: 'Confirm it is you', negativeButtonText: 'Cancel' });
-  await NativeBiometric.setCredentials({ username: 'passkeyvault', password: master, server: SERVER, accessControl: AccessControl.BIOMETRY_CURRENT_SET });
+  await NativeBiometric.setCredentials({ username: 'reckip-pass', password: master, server: SERVER, accessControl: AccessControl.BIOMETRY_CURRENT_SET });
   setMeta({ biometric: true });
 }
 
@@ -92,7 +92,7 @@ export async function disableBiometric() {
 
 export async function unlockWithBiometric(): Promise<string> {
   const { NativeBiometric } = await bio();
-  const c = await NativeBiometric.getSecureCredentials({ server: SERVER, title: 'Unlock PassKey Vault', reason: 'Unlock your vault' });
+  const c = await NativeBiometric.getSecureCredentials({ server: SERVER, title: 'Unlock RecKip Pass', reason: 'Unlock your vault' });
   return c.password;
 }
 
@@ -100,7 +100,7 @@ export async function refreshBiometric(master: string) {
   if (!biometricEnabled()) return;
   try {
     const { NativeBiometric, AccessControl } = await bio();
-    await NativeBiometric.setCredentials({ username: 'passkeyvault', password: master, server: SERVER, accessControl: AccessControl.BIOMETRY_CURRENT_SET });
+    await NativeBiometric.setCredentials({ username: 'reckip-pass', password: master, server: SERVER, accessControl: AccessControl.BIOMETRY_CURRENT_SET });
   } catch {
     await disableBiometric();
   }

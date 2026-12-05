@@ -1,6 +1,6 @@
 {
-  "name": "PassKey Vault — Password Manager",
-  "short_name": "PassKey Vault",
+  "name": "RecKip Pass — Password Manager",
+  "short_name": "RecKip Pass",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

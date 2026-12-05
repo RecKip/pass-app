@@ -1,7 +1,7 @@
 apply plugin: 'com.android.application'
 
 android {
-    namespace = "com.passkeyvault.app"
+    namespace = "com.reckip.pass"
     compileSdk = rootProject.ext.compileSdkVersion
     defaultConfig {
         applicationId "com.reckip.pass"
@@ -21,10 +21,10 @@ android {
         // Test key, committed on purpose: every test APK is signed the same way, so a new build
         // installs over the old one and keeps the vault. Use your own private key for the Play Store.
         test {
-            storeFile file("passkeyvault-test.keystore")
-            storePassword "passkeyvault-test"
-            keyAlias "passkeyvault"
-            keyPassword "passkeyvault-test"
+            storeFile file("reckip-pass-test.keystore")
+            storePassword "reckip-pass-test"
+            keyAlias "reckip-pass"
+            keyPassword "reckip-pass-test"
         }
     }
     buildTypes {
