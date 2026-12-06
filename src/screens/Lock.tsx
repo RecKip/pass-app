@@ -19,12 +19,15 @@ export function Lock({ onOpen }: { onOpen: (s: Session, d: AppData) => void }) {
 }
 
 export function Logo({ size = 96 }: { size?: number }) {
+  // RecKip Pass app icon (RecKip "Card stack" brand), drawn inline so it stays sharp at any size.
   return (
-    <span className="logo" style={{ width: size, height: size, borderRadius: size * 0.31 }} aria-hidden="true">
-      <svg width={size / 2} height={size / 2} viewBox="0 0 48 48" fill="none">
-        <path d="M24 5 9 11v11c0 10 6.5 17 15 20 8.5-3 15-10 15-20V11L24 5z" stroke="var(--accent)" strokeWidth="3" strokeLinejoin="round" />
-        <circle cx="24" cy="21" r="5" stroke="var(--ink)" strokeWidth="3" />
-        <path d="M24 26v8M24 30h4" stroke="var(--ink)" strokeWidth="3" strokeLinecap="round" />
+    <span className="logo brand-logo" style={{ width: size, height: size, borderRadius: size * 0.25 }} aria-hidden="true">
+      <svg width={size} height={size} viewBox="0 0 64 64">
+        <rect width="64" height="64" rx="16" fill="#1C7ED6" />
+        <rect x="16" y="13" width="38" height="28" rx="7" fill="#fff" fillOpacity=".38" />
+        <rect x="10" y="22" width="38" height="28" rx="7" fill="#fff" />
+        <circle cx="23" cy="36" r="5" fill="none" stroke="#1C7ED6" strokeWidth="3.5" />
+        <path d="M28 36h13M37 36v4.5" fill="none" stroke="#1C7ED6" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
       </svg>
     </span>
   );
