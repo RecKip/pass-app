@@ -85,8 +85,8 @@ npm test         # crypto, 2FA codes, generator, strength, CSV import
 - **Android**: `.github/workflows/android-apk.yml` builds a test APK and publishes it as a GitHub Release (open the release on your phone, download, install). It's signed with the committed test key so every new build installs over the old one and keeps your vault. Use your own private key for the Play Store.
 - **iPhone**: `.github/workflows/ios.yml` builds an unsigned `.ipa` (install with Sideloadly / AltStore, or set up signing for TestFlight).
 - **Website**: `.github/workflows/pages.yml` deploys the landing page in `site/` to the root of GitHub Pages and the web app to `/app/` (same layout as RecKip Spend):
-  - Website: https://reckip.github.io/pass-app/
-  - Web app: https://reckip.github.io/pass-app/app/
+  - Website: https://pass.reckip.com/
+  - Web app: https://pass.reckip.com/app/
   - Latest APK: https://github.com/RecKip/pass-app/releases/latest/download/RecKip-Pass-debug.apk
 
    One-time setup: repo **Settings → Pages → Source: GitHub Actions**. Must be served over HTTPS.
